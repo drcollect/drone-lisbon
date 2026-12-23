@@ -16,6 +16,7 @@ Drone Lisbon is based on [Bike Lisbon](https://github.com/drcollect/bike-lisbon)
 - The drone hovers by itself when you let go. Calm mode is easy and brakes for walls, sport is twice as fast.
 - Two views: from behind, and through the drone's own camera, which tilts from straight down to a little above the horizon.
 - Find 66 sights and photograph them. Your photos fill the sights book and become postcards.
+- Land on a tram, a car or a tuk-tuk and ride along on its roof. Climb to fly on.
 - Three ring races over the roofs, against a yellow drone that flies your best time or a friend's.
 - "Fly for me" takes you to any sight. 20 street stories wait for those who come down to the street.
 
@@ -75,6 +76,7 @@ These open the game in Chrome while `npm run dev` runs.
 | Command | Checks |
 |---|---|
 | `node tools/ui.mjs` | clicks through everything on a computer, a phone upright and a phone sideways |
+| `node tools/ride.mjs`, `node tools/ride2.mjs last` (or `long`, `leave`, `street`) | lands on moving trams and cars, rides along and takes off again |
 | `node tools/race.mjs` | flies every race with stick and keys, calm and in sport |
 | `node tools/tales.mjs` | visits every street story |
 | `node tools/sound.mjs` | loudness, peak and spectrum of the sound mix |
