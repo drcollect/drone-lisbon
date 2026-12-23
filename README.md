@@ -82,7 +82,7 @@ These open the game in Chrome while `npm run dev` runs.
 | `node tools/speed.mjs "query" …` | how long a picture takes and how evenly they come |
 | `node tools/look.mjs out.png "query" …` | takes pictures, several on one sheet |
 
-These need `npm run build` and `npm run preview`: `node tools/cold.mjs "query" …` (a first visit with nothing in the cache), `node tools/load.mjs` (slow connections), `node tools/firefox.mjs`, and `node tools/browsers.mjs WebKit` (Safari's engine, on a Mac).
+These need `npm run build` and `npm run preview`: `node tools/cold.mjs "query" …` (a first visit with nothing in the cache), `node tools/load.mjs` (slow connections), `node tools/firefox.mjs`, and `node tools/browsers.mjs WebKit` (Safari's engine, on a Mac). `node tools/live.mjs <address>` opens a published copy like a first-time visitor.
 
 Page options: `x`, `z`, `y` (metres above the ground), `yaw` (degrees, 0 = north), `tilt`, `cam` (0 behind, 1 drone camera), `hour`, `auto`, `q` (detail), `dpr`, `view=x,y,z,x,y,z`.
 
