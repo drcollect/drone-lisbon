@@ -2,7 +2,7 @@
 
 Drone Lisbon is based on [Bike Lisbon](https://github.com/drcollect/bike-lisbon) (MIT, see [LICENSE](LICENSE)).
 
-The project's own code and models are under the MIT licence (see [LICENSE](LICENSE)). This file lists what others made, and that keeps its own licence. The full list with every single file is on the credits page of the game (`credits.html`).
+The project's own code and models are under the MIT licence (see [LICENSE](LICENSE)). This file lists what others made, and that keeps its own licence. The full list with every single file is on the [credits page](https://drcollect.github.io/drone-lisbon/credits.html) (source: `credits.html`).
 
 | What | Where | Licence |
 |---|---|---|

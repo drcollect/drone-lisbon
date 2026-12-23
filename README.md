@@ -2,12 +2,14 @@
 
 Fly a small camera drone over Lisbon in the browser: real roofs, real hills, trams on their real lines. No install, works on phones too.
 
+**[Play the centre](https://drcollect.github.io/drone-lisbon/)** · **[Play Belém](https://drcollect.github.io/drone-lisbon/?place=belem)**
+
 Drone Lisbon is based on [Bike Lisbon](https://github.com/drcollect/bike-lisbon), which is open source. The city, its people, trams, sights and stories come from there. The drone, the way it flies, its cameras, the ring races and the view from above are new.
 
 | Centre | Belém |
 |---|---|
-| ![The Baixa from above](docs/centre.jpg) | ![Mosteiro dos Jerónimos from the air](docs/belem.jpg) |
-| ![Lisbon at night](docs/night.jpg) | ![Ring race](docs/race.jpg) |
+| [![The Baixa from above](docs/centre.jpg)](https://drcollect.github.io/drone-lisbon/) | [![Mosteiro dos Jerónimos from the air](docs/belem.jpg)](https://drcollect.github.io/drone-lisbon/?place=belem) |
+| [![Lisbon at night](docs/night.jpg)](https://drcollect.github.io/drone-lisbon/?hour=22) | [![Ring race](docs/race.jpg)](https://drcollect.github.io/drone-lisbon/?race=roofs) |
 
 - **Centre** (3.5 × 3.25 km): Santos and Cais do Sodré to Alfama, and up to Marquês de Pombal and Graça.
 - **Belém** (2.75 × 2 km): the monastery, the tower, the riverside past the MAAT, and up to Restelo and Ajuda.
@@ -97,7 +99,7 @@ Page options: `x`, `z`, `y` (metres above the ground), `yaw` (degrees, 0 = north
 
 - **Map tables** in `public/world/` and `public/world_belem/`: © OpenStreetMap contributors, Overture Maps Foundation. They are a derived database under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Use them, name the source, and share changed versions under the same licence.
 - **Ground heights**: Portugal's laser survey (DGT, MDT-2m, 2024), CC BY 4.0, changed.
-- **People, plants, surfaces, libraries**: see [THIRD_PARTY.md](THIRD_PARTY.md) and `credits.html`.
+- **People, plants, surfaces, libraries**: see [THIRD_PARTY.md](THIRD_PARTY.md) and the [credits page](https://drcollect.github.io/drone-lisbon/credits.html).
 - **The code and the 3D models made for this project**: [MIT](LICENSE). The outlines and positions taken from the map stay under the ODbL.
 
 This project has no connection with GIRA, EMEL, Carris or the city.
