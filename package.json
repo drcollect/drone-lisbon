@@ -1,0 +1,27 @@
+{
+  "name": "drone-lisbon",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5310",
+    "build": "vite build",
+    "preview": "vite preview --port 5311",
+    "data": ".venv/bin/python pipeline/1_layers.py && node --max-old-space-size=12000 pipeline/2_mesh.mjs",
+    "data:textures": ".venv/bin/python -I pipeline/3_textures.py",
+    "robot": "node tools/robot.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "earcut": "^3.2.5",
+    "fflate": "^0.8.4",
+    "meshoptimizer": "^1.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0",
+    "straight-skeleton": "^3.0.0",
+    "vite": "^8.4.5"
+  },
+  "license": "MIT"
+}

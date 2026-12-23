@@ -1,0 +1,50 @@
+<!doctype html><meta charset=utf-8><title>bake shops</title>
+<!-- Shop interiors: node tools/bake_shops.mjs (serves this page itself). By hand: ?cell=cafe0&spp=128 -->
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>body{margin:0;background:#333;color:#ddd;font:12px sans-serif}canvas{display:block}</style>
+<script type="module">
+import { prepare } from './shops/tracer.js';
+import { SCENES, KINDS, build } from './shops/scenes.js';
+const W = 512, H = 384;
+// soft photographic shoulder, linear in the shadows; the game applies its own tone mapping afterwards
+const tone = (x) => { x = Math.max(x, 0); x = .2 * (x / .2) ** 1.14; const y = Math.min(1, (1 - Math.exp(-1.45 * x)) / (1 - Math.exp(-7.25))); return y <= .0031308 ? y * 12.92 : 1.055 * y ** (1 / 2.4) - .055; };
+const put = (w, h, f) => { const c = new OffscreenCanvas(w, h), g = c.getContext('2d'), d = g.createImageData(w, h); f(d.data); g.putImageData(d, 0, 0); return c; };
+const url = async (c, type = 'image/png', q) => { const b = await c.convertToBlob({ type, quality: q }), u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+/** Joint bilateral clean-up, guided by first-hit albedo, normal and depth; light touch (3 x 3 .. 5 x 5) */
+function denoise(c, a, w, h, k) {
+  const o = new Float32Array(c.length), L = (i) => .2126 * c[i] + .7152 * c[i + 1] + .0722 * c[i + 2]; const R = 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, j = i * 2; let s = 0, r = 0, g = 0, b = 0; const l0 = L(i);
+    for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++) { const X = x + u, Y = y + v; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = (Y * w + X) * 4, p = q * 2; let d = 0; for (let e = 0; e < 3; e++) { const t = a[p + e] - a[j + e], n = a[p + 4 + e] - a[j + 4 + e]; d += t * t * 900 + n * n * 40; } const dz = (a[p + 3] - a[j + 3]); d += dz * dz * 400; const dl = (L(q) - l0) / (l0 + .02); d += dl * dl * 30 / k; const wt = Math.exp(-d - (u * u + v * v) * .35); s += wt; r += wt * c[q]; g += wt * c[q + 1]; b += wt * c[q + 2]; }
+    o[i] = r / s; o[i + 1] = g / s; o[i + 2] = b / s; o[i + 3] = c[i + 3]; } return o;
+}
+/** Fill colour under transparent pixels: pull weighted averages down a pyramid, push them back */
+function bleed(rgb, al, w, h) {
+  const lv = [{ w, h, c: rgb, a: al.map((v) => (v > .02 ? v : 0)) }]; while (lv.at(-1).w > 1 || lv.at(-1).h > 1) { const p = lv.at(-1), W2 = Math.max(1, p.w + 1 >> 1), H2 = Math.max(1, p.h + 1 >> 1), c = new Float32Array(W2 * H2 * 3), a = new Float32Array(W2 * H2); for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const i = y * p.w + x, q = (y >> 1) * W2 + (x >> 1), v = p.a[i]; a[q] += v; for (let e = 0; e < 3; e++) c[q * 3 + e] += p.c[i * 3 + e] * v; } for (let i = 0; i < a.length; i++) if (a[i] > 0) { for (let e = 0; e < 3; e++) c[i * 3 + e] /= a[i]; a[i] = Math.min(1, a[i]); } lv.push({ w: W2, h: H2, c, a }); }
+  for (let l = lv.length - 2; l >= 0; l--) { const p = lv[l], n = lv[l + 1]; for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const i = y * p.w + x, t = Math.min(1, p.a[i] * (l ? 1 : 12)); if (t >= 1) continue; const fx = Math.max(0, x / 2 - .25), fy = Math.max(0, y / 2 - .25), x0 = Math.min(n.w - 1, fx | 0), y0 = Math.min(n.h - 1, fy | 0), x1 = Math.min(n.w - 1, x0 + 1), y1 = Math.min(n.h - 1, y0 + 1), ux = fx - x0, uy = fy - y0; for (let e = 0; e < 3; e++) { const v = (n.c[(y0 * n.w + x0) * 3 + e] * (1 - ux) + n.c[(y0 * n.w + x1) * 3 + e] * ux) * (1 - uy) + (n.c[(y1 * n.w + x0) * 3 + e] * (1 - ux) + n.c[(y1 * n.w + x1) * 3 + e] * ux) * uy; p.c[i * 3 + e] = p.c[i * 3 + e] * t + v * (1 - t); } } } return rgb;
+}
+/** Slight lens glow round the lamps (linear, before tone mapping) */
+function glow(c, w, h, ex, amt) { const n = w * h, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const m = Math.max(c[i * 4], c[i * 4 + 1], c[i * 4 + 2]) * ex, k = m > .9 ? Math.min(m - .9, 3) / m : 0; for (let e = 0; e < 3; e++) a[i * 3 + e] = c[i * 4 + e] * k; }
+  const box = (s, r, dx, dy) => { const o = new Float32Array(s.length), L = dx ? w : h, M = dx ? h : w, st = dx ? 1 : w; for (let q = 0; q < M; q++) for (let e = 0; e < 3; e++) { const b = (dx ? q * w : q) * 3 + e; let t = 0; for (let i = -r; i < L + r; i++) { if (i + r < L) t += s[b + (i + r) * st * 3]; if (i - r - 1 >= 0) t -= s[b + (i - r - 1) * st * 3]; if (i >= 0 && i < L) o[b + i * st * 3] = t / (2 * r + 1); } } return o; };
+  for (const [r, k] of [[3, .10], [9, .07], [24, .05]]) { let b = a; const R = Math.round(r * w / 512); for (let q = 0; q < 2; q++) b = box(box(b, R, 1, 0), R, 0, 1); for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) c[i * 4 + e] += b[i * 3 + e] * k * amt; } }
+window.bake = async (name, v, { spp = 256, sf = 1, dn = 1 } = {}) => {
+  const t0 = performance.now(), s = await build(name, v), R = await prepare(s.data()), t1 = performance.now(), w = Math.round(W * sf), h = Math.round(H * sf);
+  const logMean = (c) => { let t = 0; for (let i = 0; i < c.length; i += 4) t += Math.log(.004 + .2126 * c[i] + .7152 * c[i + 1] + .0722 * c[i + 2]); return Math.exp(t / (c.length / 4)); }, P0 = await R.render({ W: 128, H: 96, mode: 0, spp: 48, seed: 5 }), k0 = logMean(P0.c) / (s.key_ * 2 ** s.ev), clamp = 1.1 * k0; R.relate(k0); // clamp stray highlights relative to the exposure
+  const B = await R.render({ W: w, H: h, mode: 0, spp, seed: 3, clamp }), F = await R.render({ W: w, H: h, mode: 1, spp: Math.ceil(spp * .75), seed: 9, clamp }); R.free();
+  // partial white balance: a camera would take away part of the lamp colour
+  const m = [0, 0, 0]; for (let i = 0; i < B.c.length; i += 4) for (let e = 0; e < 3; e++) m[e] += Math.min(B.c[i + e], clamp); const g0 = (m[0] + m[1] + m[2]) / 3, wb = m.map((v) => (g0 / v) ** s.wb); for (const c of [B.c, F.c]) for (let i = 0; i < c.length; i++) if (i % 4 < 3) c[i] *= wb[i % 4];
+  let bc = dn ? denoise(B.c, B.a, w, h, dn) : B.c; const fa = new Float32Array(w * h), fc = new Float32Array(w * h * 3), fd = dn ? denoise(F.c, F.a, w, h, dn * .5) : F.c;
+  const gm = logMean(bc), ex = s.key_ * 2 ** s.ev / gm;
+  glow(bc, w, h, ex, 1); for (let i = 0; i < w * h; i++) { const a = Math.min(1, Math.max(0, F.c[i * 4 + 3])); fa[i] = a < .012 ? 0 : a > .985 ? 1 : a; for (let e = 0; e < 3; e++) fc[i * 3 + e] = a > .012 ? tone(fd[i * 4 + e] / Math.max(a, .012) * ex) : 0; } bleed(fc, fa, w, h);
+  const back = put(w, h, (d) => { for (let i = 0; i < w * h; i++) { for (let e = 0; e < 3; e++) d[i * 4 + e] = tone(bc[i * 4 + e] * ex) * 255 + .5; d[i * 4 + 3] = 255; } }), rgb = put(w, h, (d) => { for (let i = 0; i < w * h; i++) { for (let e = 0; e < 3; e++) d[i * 4 + e] = fc[i * 3 + e] * 255 + .5; d[i * 4 + 3] = 255; } }), alp = put(w, h, (d) => { for (let i = 0; i < w * h; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = fa[i] * 255 + .5; d[i * 4 + 3] = 255; } });
+  const comp = put(w, h, (d) => { for (let i = 0; i < w * h; i++) { for (let e = 0; e < 3; e++) d[i * 4 + e] = (tone(bc[i * 4 + e] * ex) * (1 - fa[i]) + fc[i * 3 + e] * fa[i]) * 255 + .5; d[i * 4 + 3] = 255; } });
+  console.log(`${name}${v} tris ${R.tris} lights ${s.lights.length} build ${(t1 - t0) | 0} ms render ${(performance.now() - t1) | 0} ms exposure ${ex.toFixed(2)}`);
+  return { back: await url(back), rgb: await url(rgb), alpha: await url(alp), comp: await url(comp) };
+};
+const load = (b64) => createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+/** Stack the cells: back + front rgb as lossy webp, alpha as lossless grey webp (muxed by the tool) */
+window.pack = async (cells, qb, qf) => { const n = cells.length, mk = async (k, al) => { const c = new OffscreenCanvas(W, H * n), g = c.getContext('2d', { alpha: false }); g.imageSmoothingEnabled = false; for (let i = 0; i < n; i++) { const m = await load(cells[i][k]); g.drawImage(m, 0, i * H); g.drawImage(m, 0, H - 4, W, 1, 0, i * H + H - 3, W, 3); } /* the last rows show the gap under the plinth: repeat the row above, since the shader clamps there */ if (al) { const d = g.getImageData(0, 0, W, H * n); for (let i = 0; i < d.data.length; i += 4) { let v = d.data[i]; v = v < 6 ? 0 : v > 249 ? 255 : Math.round(v / 5) * 5; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; } g.putImageData(d, 0, 0); } return c; };
+  return { back: await url(await mk('back'), 'image/webp', qb), rgb: await url(await mk('rgb'), 'image/webp', qf), alpha: await url(await mk('alpha', true), 'image/webp', 1) }; };
+window.kinds = KINDS; const q = new URLSearchParams(location.search).get('cell');
+if (q) { const r = await window.bake(q.slice(0, -1), +q.slice(-1), { spp: +(new URLSearchParams(location.search).get('spp') ?? 128) }); for (const k of ['comp', 'back', 'rgb', 'alpha']) { const i = new Image(); i.src = 'data:image/png;base64,' + r[k]; document.body.append(i); } }
+document.title = 'ready';
+</script>

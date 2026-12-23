@@ -1,0 +1,30 @@
+// Fallen flowers under the jacarandas and dry leaves under the other trees: small flat patches that follow the ground.
+import * as THREE from 'three'; import { env, wire } from './env.js'; import { rng } from '../util.js';
+export class Litter {
+  constructor(world, tiles, scene, tex, cap = 1500) {
+    this.w = world; this.t = tiles; this.at = [1e9, 1e9]; this.v = -1; const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.cell = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); g.setAttribute('aCell', this.cell);
+    const m = wire(new THREE.MeshStandardMaterial({ roughness: .9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), (s) => { s.uniforms.tWear = tex.wear; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCell; varying vec2 vQ; flat varying float vI;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = uv; vI = aCell;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWear; varying vec2 vQ; flat varying float vI;').replace('#include <map_fragment>', 'vec4 w_ = texture(tWear, (vec2(mod(vI, 4.), floor(vI / 4.)) + clamp(vQ, .006, .994)) * .25); diffuseColor = vec4(w_.rgb, w_.a * (1. - smoothstep(45., 75., length(vWp - uEye)))); if (diffuseColor.a < .02) discard;'); }, 'litter');
+    this.m = new THREE.InstancedMesh(g, m, cap); this.m.count = 0; this.m.frustumCulled = false; this.m.receiveShadow = true; this.m.renderOrder = 3; this.m.matrixAutoUpdate = false; scene.add(this.m); this.cap = cap;
+  }
+  update(x, z) {
+    if (Math.hypot(x - this.at[0], z - this.at[1]) < 12 && this.v === this.t.version) return; this.at = [x, z]; this.v = this.t.version; const w = this.w, e = this.m.instanceMatrix.array, M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(); let n = 0;
+    const L = []; for (const t of this.t.live.values()) if (Math.abs(t.x - x) < 200 && Math.abs(t.z - z) < 200) for (const p of t.data.trees) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < 72 && !/palm|pine|cypress/.test(p[2])) L.push([d, p]); } L.sort((a, b) => a[0] - b[0]);
+    for (const [, p] of L) { const jac = /jaca/.test(p[2]), r = rng(Math.abs(p[0] * 71 + p[1] * 37) | 0), k = jac ? 13 : r() < .7 ? 4 : 0, R = (jac ? 3.4 : 2.8) * (p[3] ?? 1); for (let i = 0; i < k && n < this.cap; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * R, px = p[0] + Math.cos(a) * d, pz = p[1] + Math.sin(a) * d, s = (jac ? 1.5 : .9) * (.7 + r() * .7), sf = w.surface(px, pz); const t = r() * 6.283; if (sf === 254 || sf === 255 || sf === 8 || sf === 6) continue; const l = w.lift(sf); if ([[.5, 0], [-.5, 0], [0, .5], [0, -.5]].some(([u, v]) => Math.abs(w.lift(w.surface(px + u * s, pz + v * s)) - l) > .03)) continue;
+        const h = w.height(px, pz), gx = (w.height(px + .6, pz) - w.height(px - .6, pz)) / 1.2, gz = (w.height(px, pz + .6) - w.height(px, pz - .6)) / 1.2; Y.set(-gx, 1, -gz).normalize(); X.set(Math.cos(t), 0, Math.sin(t)); X.addScaledVector(Y, -X.dot(Y)).normalize(); Z.crossVectors(X, Y); M.makeBasis(X.multiplyScalar(s), Y, Z.multiplyScalar(s)).setPosition(px, h + l + .012, pz); M.toArray(e, n * 16); this.cell.array[n++] = jac ? 11 : 10; } }
+    this.m.count = n; this.m.instanceMatrix.needsUpdate = this.cell.needsUpdate = true;
+  }
+}
+/** After dark: warm light from the shop windows on the pavement in front of them. */
+export class Spill {
+  constructor(world, tiles, scene, cap = 260) {
+    this.w = world; this.t = tiles; this.at = [1e9, 1e9]; this.v = -1; this.cap = cap; const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    this.m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms: { uNight: env.uNight, tNoise: env.tNoise, uEye: env.uEye }, vertexShader: 'varying vec2 q; varying vec3 w; void main() { q = uv; vec4 p = instanceMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+      fragmentShader: 'varying vec2 q; varying vec3 w; uniform float uNight; uniform sampler2D tNoise; uniform vec3 uEye; void main() { float d = 1. - q.y, x = abs(q.x - .5) * 2.; float a = exp(-d * 2.7) * (1. - smoothstep(.35, 1., x + d * .15)) * smoothstep(0., .04, d) * (1. - smoothstep(.7, 1., d)); a *= .72 + .5 * texture(tNoise, w.xz * .043).r; gl_FragColor = vec4(vec3(1., .70, .40) * a * uNight * .34 * (1. - smoothstep(60., 100., length(w - uEye))), 1.); }' }), cap); this.m.count = 0; this.m.frustumCulled = false; this.m.renderOrder = 4; this.m.matrixAutoUpdate = false; scene.add(this.m);
+  }
+  update(x, z) {
+    this.m.visible = env.uNight.value > .03; if (Math.hypot(x - this.at[0], z - this.at[1]) < 14 && this.v === this.t.version) return; this.at = [x, z]; this.v = this.t.version; const w = this.w, M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), L = [];
+    for (const t of this.t.live.values()) if (Math.abs(t.x - x) < 230 && Math.abs(t.z - z) < 230) for (const s of t.data.signs) { const d = Math.hypot(s[0] - x, s[2] - z); if (d < 100) L.push([d, s]); } L.sort((a, b) => a[0] - b[0]); let n = 0;
+    for (const [, s] of L) { if (n >= this.cap) break; const a = s[3], ox = -Math.sin(a), oz = -Math.cos(a), D = 5, W = (s[6] ?? 4.6) * 1.25, px = s[0] + ox * D / 2, pz = s[2] + oz * D / 2, h = (u, v) => { const X_ = px + Math.cos(a) * u + ox * v, Z_ = pz - Math.sin(a) * u + oz * v; return w.height(X_, Z_); }, gu = (h(1, 0) - h(-1, 0)) / 2, gv = (h(0, 1) - h(0, -1)) / 2; X.set(Math.cos(a), gu, -Math.sin(a)).multiplyScalar(W); Z.set(-ox, -gv, -oz).multiplyScalar(-D); Y.set(0, 1, 0); const sf = w.surface(s[0] + ox * 1.2, s[2] + oz * 1.2); M.makeBasis(X, Y, Z).setPosition(px, w.height(px, pz) + w.lift(sf) + .02, pz); M.toArray(this.m.instanceMatrix.array, n++ * 16); }
+    this.m.count = n; this.m.instanceMatrix.needsUpdate = true;
+  }
+}

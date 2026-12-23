@@ -1,0 +1,11 @@
+node_modules/
+data/
+dist/
+.venv/
+shots/
+.vercel
+.env*
+.claude/
+.DS_Store
+__pycache__/
+cache.pkl

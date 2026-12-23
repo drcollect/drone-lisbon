@@ -1,0 +1,5 @@
+// Puts the well-known buildings together away from the page's own thread, so that no frame waits for them.
+import { B } from '../models/famous/kit.js'; import { BUILD } from '../models/famous/all.js';
+/** Street height from a small patch of terrain round the building, less the height at its door. */
+export const patch = ({ h, x0, z0, n, step }) => (x, z) => { const u = Math.max(0, Math.min(n - 1.001, (x - x0) / step)), v = Math.max(0, Math.min(n - 1.001, (z - z0) / step)), i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * n + i; return (h[q] * (1 - a) + h[q + 1] * a) * (1 - b) + (h[q + n] * (1 - a) + h[q + n + 1] * a) * b; };
+self.onmessage = ({ data: { id, far, at, ground } }) => { try { const t = performance.now(), b = new B({ far, at, ground: patch(ground) }); BUILD[id](b); const d = b.done(); d.ms = performance.now() - t; self.postMessage({ id, far, d }, [d.p.buffer, d.n.buffer, d.a.buffer, d.c.buffer, d.s.buffer, d.i.buffer]); } catch (e) { self.postMessage({ id, far, err: String(e.stack ?? e) }); } };

@@ -1,0 +1,40 @@
+{
+ "people": [
+  "Avatars/Adults/Female_Adult_01",
+  "Avatars/Adults/Female_Adult_02",
+  "Avatars/Adults/Female_Adult_08",
+  "Avatars/Adults/Female_Adult_14",
+  "Avatars/Adults/Female_Adult_17",
+  "Avatars/Children/Female_Child_01",
+  "Avatars/Adults/Male_Adult_01",
+  "Avatars/Adults/Male_Adult_03",
+  "Avatars/Adults/Male_Adult_08",
+  "Avatars/Adults/Male_Adult_11",
+  "Avatars/Adults/Male_Adult_12",
+  "Avatars/Adults/Male_Adult_14",
+  "Avatars/Adults/Female_Adult_03",
+  "Avatars/Adults/Female_Adult_06",
+  "Avatars/Adults/Female_Adult_10",
+  "Avatars/Adults/Female_Adult_12",
+  "Avatars/Adults/Female_Adult_16",
+  "Avatars/Adults/Male_Adult_02",
+  "Avatars/Adults/Male_Adult_09",
+  "Avatars/Adults/Male_Adult_10",
+  "Avatars/Adults/Male_Adult_17",
+  "Avatars/Children/Male_Child_01",
+  "Avatars/Professions/Business_Female_04",
+  "Avatars/Professions/Delivery_Male_01",
+  "Avatars/Professions/Sports_Female_01",
+  "Avatars/Professions/Sports_Male_01"
+ ],
+ "moves": [
+  "Assets/Animations/all_animations_max_motextr_xy/m_walk_neutral_01.max.fbx",
+  "Assets/Animations/all_animations_max_motextr_xy/f_walk_neutral_01.max.fbx",
+  "Assets/Animations/all_animations_max_motextr_static/m_idle_breathe_01.max.fbx",
+  "Assets/Animations/all_animations_max_motextr_static/f_idle_breathe_01.max.fbx",
+  "Assets/Animations/all_animations_max_motextr_static/m_sit_table_breathe_01.max.fbx",
+  "Assets/Animations/all_animations_max_motextr_static/f_sit_table_breathe_01.max.fbx",
+  "Assets/Animations/all_animations_max_motextr_static/m_cell_phone_textmessage.max.fbx",
+  "Assets/Animations/all_animations_max_motextr_static/f_cell_phone_textmessage.max.fbx"
+ ]
+}

@@ -1,0 +1,7 @@
+// The built page in Firefox without a window: node tools/firefox.mjs [url] [picture.png] → errors, load time, a short ride
+import puppeteer from 'puppeteer-core'; const [, , url = 'http://localhost:5311/', out = 'shots/firefox.png'] = process.argv;
+const b = await puppeteer.launch({ browser: 'firefox', executablePath: '/Applications/Firefox.app/Contents/MacOS/firefox', headless: true }), p = await b.newPage(), err = []; await p.setViewport({ width: 1200, height: 760 });
+p.on('pageerror', (e) => err.push(e.message)); p.on('console', (m) => { if (['error', 'warn'].includes(m.type())) err.push(m.text().slice(0, 300)); });
+const t = Date.now(); await p.goto(url + (process.env.PLACE ? `?place=${process.env.PLACE}&hour=16` : '?hour=17.4&x=-506.9&z=-313.8&yaw=-175')); await p.waitForFunction(() => window.__stats?.ready > 0, { timeout: 40000 }).catch(() => err.push('not ready after 40 s')); console.log('ready after', ((Date.now() - t) / 1000).toFixed(1), 's');
+await p.evaluate(() => { document.querySelector('#ride')?.click(); window.__game.auto(true); window.__at = [window.__game.drone.x, window.__game.drone.z]; }); await new Promise((r) => setTimeout(r, 9000)); console.log(await p.evaluate(() => { const g = window.__game; return { metres: +Math.hypot(g.drone.x - __at[0], g.drone.z - __at[1]).toFixed(1), fps: Math.round(__stats.fps), glError: g.renderer.getContext().getError() }; }), 'errors:', err);
+await p.screenshot({ path: out }); await b.close();

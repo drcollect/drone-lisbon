@@ -1,0 +1,103 @@
+# Drone Lisbon
+
+Fly a small camera drone over Lisbon in the browser: real roofs, real hills, trams on their real lines. No install, works on phones too.
+
+Drone Lisbon is based on [Bike Lisbon](https://github.com/drcollect/bike-lisbon), which is open source. The city, its people, trams, sights and stories come from there. The drone, the way it flies, its cameras, the ring races and the view from above are new.
+
+| Centre | Belém |
+|---|---|
+| ![The Baixa from above](docs/centre.jpg) | ![Mosteiro dos Jerónimos from the air](docs/belem.jpg) |
+| ![Lisbon at night](docs/night.jpg) | ![Ring race](docs/race.jpg) |
+
+- **Centre** (3.5 × 3.25 km): Santos and Cais do Sodré to Alfama, and up to Marquês de Pombal and Graça.
+- **Belém** (2.75 × 2 km): the monastery, the tower, the riverside past the MAAT, and up to Restelo and Ajuda.
+- The drone hovers by itself when you let go. Calm mode is easy and brakes for walls, sport is twice as fast.
+- Two views: from behind, and through the drone's own camera, which tilts from straight down to a little above the horizon.
+- Find 66 sights and photograph them. Your photos fill the sights book and become postcards.
+- Three ring races over the roofs, against a yellow drone that flies your best time or a friend's.
+- "Fly for me" takes you to any sight. 20 street stories wait for those who come down to the street.
+
+## Run it
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Then open http://localhost:5310. `npm run build` writes a static site to `dist/` that any web host can serve.
+
+| Key | Does |
+|---|---|
+| W A S D | fly forwards, left, back, right |
+| ← → | turn |
+| ↑ ↓ (or Space, Ctrl) | climb, sink |
+| Shift, F | fast while held, sport on or off |
+| Q E, mouse | tilt the camera |
+| C | from behind, or through the drone's camera |
+| P | take a photo and turn it into a Lisbon postcard |
+| L | sights book: what you have found, what is left, and a flight to the next one |
+| J | ring race |
+| G, N | fly for me, next sight |
+| M, T, O | map, time of day, weather |
+| X, V | sound on or off, picture sways or stays steady (both remembered) |
+| R | put me back in free air |
+
+Phones have two thumb sticks: left flies, right turns and climbs. A gamepad works the same way: left stick, right stick, shoulder buttons tilt the camera.
+
+## How it is made
+
+The city is the one of Bike Lisbon; its README explains how the map tables, textures and models are made (`pipeline/`, `tools/bake_*.mjs`).
+
+- `src/sim/drone.js`: how the drone flies, at 120 steps a second. `solid.js`: everything it can bump into, taken from what is drawn. `pilot.js`: "Fly for me". `course.js`: the ring courses. All of it runs without a browser.
+- `src/render/craft.js`, `src/models/drone.js`: the drone and its two cameras. `src/controls.js`: keys, thumb sticks, gamepad. `src/rings.js`: the races.
+- `src/render/citylights.js`: the street lamps of the whole city, for the view at night.
+- `src/render/`: materials, sky, tiles, street furniture, people, traffic, far shore. `src/place.js`: the two places.
+- `src/sights.js`: the sights to find and their book. `src/photo.js`: the camera and the postcard. Both keep everything on the player's device.
+- `CONVENTIONS.md`: axes, headings and units. `public/world-format.txt`: the map files.
+
+## Test it
+
+These run without a browser. `PLACE=belem` in front tests Belém.
+
+| Command | Checks |
+|---|---|
+| `npm run robot` | flies to every sight and lists bumps, crashes, flights through walls and getting stuck |
+| `node tools/bump.mjs` | the drone stops at every wall that is drawn, and only there; crashes, roofs, ceiling, edge |
+| `node tools/course.mjs` | every ring course is clear |
+
+These open the game in Chrome while `npm run dev` runs.
+
+| Command | Checks |
+|---|---|
+| `node tools/ui.mjs` | clicks through everything on a computer, a phone upright and a phone sideways |
+| `node tools/race.mjs` | flies every race with stick and keys, calm and in sport |
+| `node tools/tales.mjs` | visits every street story |
+| `node tools/sound.mjs` | loudness, peak and spectrum of the sound mix |
+| `node tools/pad.mjs` | a gamepad: sticks, triggers, buttons |
+| `node tools/speed.mjs "query" …` | how long a picture takes and how evenly they come |
+| `node tools/look.mjs out.png "query" …` | takes pictures, several on one sheet |
+
+These need `npm run build` and `npm run preview`: `node tools/cold.mjs "query" …` (a first visit with nothing in the cache), `node tools/load.mjs` (slow connections), `node tools/firefox.mjs`, and `node tools/browsers.mjs WebKit` (Safari's engine, on a Mac).
+
+Page options: `x`, `z`, `y` (metres above the ground), `yaw` (degrees, 0 = north), `tilt`, `cam` (0 behind, 1 drone camera), `hour`, `auto`, `q` (detail), `dpr`, `view=x,y,z,x,y,z`.
+
+## Known limits
+
+- The centre and Belém are separate maps. The 3 km between them are missing.
+- The city was built to be seen from the street. Courtyards and the backs of houses are simple, and beyond a few hundred metres there are no people and fewer cars.
+- The landmarks were compared with photographs, but they are simplified models.
+- Bridges and underpasses are drawn at ground level.
+- Façades follow Lisbon's building types, not photographs. Nearly all shop names are invented; Pastéis de Belém and A Brasileira appear under their real names.
+- This is a game. Flying a real drone over Lisbon needs permission.
+
+## Licences
+
+- **Map tables** in `public/world/` and `public/world_belem/`: © OpenStreetMap contributors, Overture Maps Foundation. They are a derived database under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Use them, name the source, and share changed versions under the same licence.
+- **Ground heights**: Portugal's laser survey (DGT, MDT-2m, 2024), CC BY 4.0, changed.
+- **People, plants, surfaces, libraries**: see [THIRD_PARTY.md](THIRD_PARTY.md) and `credits.html`.
+- **The code and the 3D models made for this project**: [MIT](LICENSE). The outlines and positions taken from the map stay under the ODbL.
+
+This project has no connection with GIRA, EMEL, Carris or the city.

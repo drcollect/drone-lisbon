@@ -1,0 +1,11 @@
+// Looks at the well-known buildings before the world is rebuilt: takes the generated walls and roofs off their footprints in the running page. Only for development:  EVAL="import('/dev/famous_cut.js').then((m) => m.cut())"
+import { GEN } from '/src/models/famous.js';
+const inside = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [d, e] = p[j]; if ((b > z) !== (e > z) && x < ((d - a) * (z - b)) / (e - b) + a) c = !c; } return c; };
+const near = (x, z, [ax, az, bx, bz], r) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(ax + dx * t - x, az + dz * t - z) < r; };
+export async function cut() {
+  const G = window.__game, L = await (await fetch('/dev/famous_poly.json')).json(); let n = 0;
+  for (const t of G.tiles.live.values()) { const W = t.data.buf.wal, cx = t.data.cx, cz = t.data.cz, gs = GEN.filter((g) => L[g.osm]?.some((p) => Math.hypot(p[0][0] - cx, p[0][1] - cz) < 420)); if (!gs.length) continue; const test = (x, z, nx, nz, y) => gs.some((g) => { const P = L[g.osm]; if (g.front === 'all') return P.some((p) => inside(p, x, z) || p.some((a, i) => near(x, z, [...a, ...p[(i + 1) % p.length]], .6))); return g.front.some(([a, c]) => near(x, z, [...a, ...c], .6) && Math.abs((c[1] - a[1]) * nx - (c[0] - a[0]) * nz) > .8 * Math.hypot(c[0] - a[0], c[1] - a[1]) * Math.hypot(nx, nz)); });
+    if (W) for (let k = 0; k < W.length; k += 10) { const x = (W[k] + W[k + 2]) / 200 + cx, z = (W[k + 1] + W[k + 3]) / 200 + cz; if (test(x, z, W[k + 3] - W[k + 1], -(W[k + 2] - W[k]))) { W[k + 2] = W[k]; W[k + 3] = W[k + 1]; W[k + 5] = W[k + 4]; } }
+    const g = t.bm.geometry, P = g.attributes.position, N = g.attributes.normal, I = g.index.array, out = []; for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], c = I[i + 2], x = (P.getX(a) + P.getX(b) + P.getX(c)) / 300 + cx, z = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 300 + cz; if (test(x, z, N.getX(a), N.getZ(a))) { n++; continue; } out.push(a, b, c); } if (out.length < I.length) { I.fill(0); I.set(out); g.setDrawRange(0, out.length); g.index.needsUpdate = true; } }
+  for (const [k, c] of G.walls.cells) { G.scene.remove(c.g); G.walls.cells.delete(k); } return n;
+}

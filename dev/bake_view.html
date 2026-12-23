@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;height:100%;overflow:hidden}</style>
+<script type="module">
+// Looks at the raw source models: ?m=name[,name]&yaw=&pitch=&gap=
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const q=new URLSearchParams(location.search), n=(k,d)=>+(q.get(k)??d), names=q.get('m').split(','), L=new GLTFLoader();
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(innerWidth,innerHeight); r.toneMapping=THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const s=new THREE.Scene(); s.background=new THREE.Color('#aab4bc'); s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture; const d=new THREE.DirectionalLight('#fff',2.5); d.position.set(2,4,-3); s.add(d); s.add(new THREE.AxesHelper(.5));
+let x=0; for(const m of names){ const g=(await L.loadAsync(`/data/assets/models/${m}/${m}.gltf`)).scene, b=new THREE.Box3().setFromObject(g), w=b.max.x-b.min.x; g.position.x+=x-b.min.x; x+=w+n('gap',.25); s.add(g); console.log(m, b.min.toArray().map(v=>v.toFixed(2)), b.max.toArray().map(v=>v.toFixed(2))); }
+const bb=new THREE.Box3().setFromObject(s), c=bb.getCenter(new THREE.Vector3()), R=bb.getSize(new THREE.Vector3()).length()/2, cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.02,900), D=n('dist',R*2.6), y=n('yaw',25)*Math.PI/180,p=n('pitch',15)*Math.PI/180;
+cam.position.set(c.x+D*Math.sin(y)*Math.cos(p),c.y+D*Math.sin(p),c.z-D*Math.cos(y)*Math.cos(p)); cam.lookAt(c); r.render(s,cam); document.title='ready';
+</script>

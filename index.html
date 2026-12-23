@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Drone Lisbon</title>
+<meta name="description" content="Fly a small camera drone over central Lisbon and Belém: real roofs, real hills, in the browser.">
+<meta property="og:type" content="website"><meta property="og:title" content="Drone Lisbon"><meta property="og:description" content="Fly a small camera drone over central Lisbon and Belém: real roofs, real hills, in the browser."><meta property="og:image" content="share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%231c4a94'/><path d='M18 18L46 46M46 18L18 46' stroke='%23f4efe3' stroke-width='5'/><g fill='none' stroke='%23f4efe3' stroke-width='4'><circle cx='17' cy='17' r='9'/><circle cx='47' cy='17' r='9'/><circle cx='17' cy='47' r='9'/><circle cx='47' cy='47' r='9'/></g><circle cx='32' cy='32' r='8' fill='%23f2b632'/></svg>">
+<link rel="stylesheet" href="/src/ui/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="lens" aria-hidden="true"><i></i><b>0°</b></div>
+  <div id="tl"><b id="street"></b><span id="where"></span></div>
+  <div id="tr"><b id="clock"></b><span id="score"></span></div>
+  <div id="speed"><p><b>0</b><i>km/h</i></p><p id="high"><b>0</b><i>m up</i></p></div>
+  <div id="mini"><canvas width="360" height="360"></canvas><span id="goal"></span></div>
+  <div id="toast" role="status"></div>
+  <div id="keys"></div>
+  <div id="touch">
+    <div id="acts"><button data-c="KeyP">Photo</button><button data-c="KeyC">View</button><button data-c="KeyF" aria-pressed="false">Sport</button><button data-c="KeyG" aria-pressed="false">Fly for me</button><button data-c="more">More</button><button class="far" data-c="KeyL">Sights</button><button class="far" data-c="KeyJ">Ring race</button><button class="far" data-c="KeyM">Map</button><button class="far" data-c="KeyT">Time</button><button class="far" data-c="KeyO">Weather</button><button class="far" data-c="KeyX" id="mute" aria-label="Sound"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>
+    <div class="stick" id="stick-l"><i><b></b></i><span>Fly</span></div><div class="stick" id="stick-r"><i><b></b></i><span>Turn, up and down</span></div>
+  </div>
+</div>
+<div id="map" hidden><canvas></canvas><header><h2>Pick a sight or a place</h2><p>Click a sight to fly there, or anywhere else to start above the roofs there. Red tiles are street stories you have found.</p><nav aria-label="Where to fly"><a href="./" data-place="">Centre</a><a href="./?place=belem" data-place="belem">Belém</a></nav></header><button id="mapx" aria-label="Close map">Close</button></div>
+<main id="intro">
+  <div class="card">
+    <h1>Drone Lisbon</h1>
+    <p></p>
+    <nav id="places" aria-label="Where to fly"><a href="./" data-place="">Centre</a><a href="./?place=belem" data-place="belem">Belém</a></nav>
+    <button id="ride" disabled><span id="pct">Loading the city</span></button>
+    <button id="rings" disabled>Ring race</button>
+    <dl><div><dt>W A S D</dt><dd>fly</dd></div><div><dt>← →</dt><dd>turn</dd></div><div><dt>↑ ↓</dt><dd>climb, sink</dd></div><div><dt>Shift</dt><dd>fast</dd></div><div><dt>C</dt><dd>drone's camera</dd></div><div><dt>P</dt><dd>take a photo</dd></div><div><dt>L</dt><dd>sights to find</dd></div><div><dt>G</dt><dd>fly for me</dd></div><div><dt>T</dt><dd>time of day</dd></div><div><dt>O</dt><dd>weather</dd></div></dl>
+    <footer><a href="credits.html">Credits and data licences</a><span>© OpenStreetMap contributors</span></footer>
+  </div>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

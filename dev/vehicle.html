@@ -1,0 +1,16 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;height:100%;overflow:hidden}</style>
+<script type="module">
+// Shows a model of src/models with the real vehicle material, sky and finishing: ?m=/src/models/cars.js&f=cars&args=[1]&hour=17&paint=%239a9da1&yaw=&pitch=&dist=&ty=&tz=&gap=&fov=
+import * as THREE from 'three'; import { Sky } from '/src/render/sky.js'; import { env } from '/src/render/env.js'; import { Post } from '/src/render/post.js'; import { vehicleMaterial } from '/src/render/vehiclemat.js'; import { clamp } from '/src/util.js';
+const q=new URLSearchParams(location.search), n=(k,d)=>+(q.get(k)??d), hour=n('hour',17);
+const t0=performance.now(), mod=await import(/* @vite-ignore */ q.get('m')); let o=await mod[q.get('f')](...JSON.parse(q.get('args')??'[]')); const ms=performance.now()-t0;
+const r=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true}); r.setPixelRatio(n('dpr',1.5)); r.setSize(innerWidth,innerHeight); r.shadowMap.enabled=true; r.toneMapping=THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const s=new THREE.Scene(), sky=new Sky(r,s); await new Promise((f)=>setTimeout(f,400)); sky.set(hour,true); r.toneMappingExposure=.74*(1+.85*clamp((15-sky.el)/13,0,1)*(1-.55*env.uNight.value));
+const mat=vehicleMaterial({dirt:!q.get('clean')}), list=Array.isArray(o)?o:[o], G=new THREE.Group(), paints=(q.get('paint')??'#9a9da1').split(','); let x=0; const gap=n('gap',3), M=new THREE.Matrix4();
+list.forEach((g,i)=>{ const m=new THREE.InstancedMesh(g,mat,1); m.setMatrixAt(0,M.makeTranslation(x,0,0)); x+=gap; if(!q.get('nopaint')) m.setColorAt(0,paints[i%paints.length]==='taxi'?new THREE.Color(-1,0,0):new THREE.Color(paints[i%paints.length])); if(q.get('drive')) g.setAttribute('aSpin',new THREE.InstancedBufferAttribute(new Float32Array([100*i+200+n('drive',1)]),1)); m.castShadow=m.receiveShadow=true; m.frustumCulled=false; G.add(m); }); G.position.x=-(x-gap)/2; s.add(G); G.updateMatrixWorld(true);
+const bb=new THREE.Box3(); list.forEach((g)=>{g.computeBoundingBox(); bb.union(g.boundingBox)}); const c=bb.getCenter(new THREE.Vector3()), R=bb.getSize(new THREE.Vector3()).length()/2;
+const f=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshStandardMaterial({color:'#8a867d',roughness:.95})); f.rotation.x=-Math.PI/2; f.position.y=n('floor',0); f.receiveShadow=true; s.add(f);
+const cam=new THREE.PerspectiveCamera(n('fov',40),innerWidth/innerHeight,.05,9000), d=n('dist',R*2.6), y=n('yaw',35)*Math.PI/180, p=n('pitch',12)*Math.PI/180, ty=n('ty',c.y), tx=n('tx',0), tz=n('tz',0);
+cam.position.set(tx+d*Math.sin(y)*Math.cos(p),ty+d*Math.sin(p),tz-d*Math.cos(y)*Math.cos(p)); cam.lookAt(tx,ty,tz); cam.updateMatrixWorld(); env.uEye.value.copy(cam.position); const post=new Post(r,{samples:4}); const draw=()=>post.render(s,cam,{sun:env.uSun.value,sunK:clamp((sky.el-1)/6,0,1),night:env.uNight.value,time:0}); draw(); draw();
+console.log(list.map((g)=>`${(g.index?.count??g.attributes.position.count)/3} tris, ${g.attributes.position.count} corners`).join(' | '), `size ${bb.getSize(new THREE.Vector3()).toArray().map(v=>v.toFixed(2))}`, `made in ${ms.toFixed(0)} ms`); document.title='ready';
+</script>

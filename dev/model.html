@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;height:100%;overflow:hidden}</style>
+<script type="module">
+import * as THREE from 'three';
+const q=new URLSearchParams(location.search), n=(k,d)=>+(q.get(k)??d);
+const mod=await import(/* @vite-ignore */ q.get('m')); const args=q.get('args')?JSON.parse(q.get('args')):[];
+let o=await mod[q.get('f')](...args);
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(innerWidth,innerHeight); r.shadowMap.enabled=true; r.toneMapping=THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const s=new THREE.Scene(); s.background=new THREE.Color('#b9cfe0'); s.add(new THREE.HemisphereLight('#dfeaff','#8a7f70',1.5));
+const L=new THREE.DirectionalLight('#fff1dd',3.2); s.add(L);
+const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,side:q.get('ds')?THREE.DoubleSide:THREE.FrontSide});
+const list=Array.isArray(o)?o:[o]; const G=new THREE.Group(); let x=0; const gap=n('gap',3);
+for(const g of list){ const m=(g.isBufferGeometry)?new THREE.Mesh(g,mat):(g.group??g); m.traverse(k=>{k.castShadow=k.receiveShadow=true}); if(list.length>1){m.position.x=x; x+=gap;} G.add(m);} if(list.length>1) G.children.forEach(m=>m.position.x-=(x-gap)/2);
+s.add(G); const bb=new THREE.Box3().setFromObject(G), c=bb.getCenter(new THREE.Vector3()), R=bb.getSize(new THREE.Vector3()).length()/2;
+L.position.copy(c).add(new THREE.Vector3(R*1.2,R*2,R*1.1)); L.target.position.copy(c); s.add(L.target); L.castShadow=true; const k=L.shadow.camera; k.left=k.bottom=-R*1.2; k.right=k.top=R*1.2; k.far=R*6; L.shadow.mapSize.set(2048,2048); L.shadow.normalBias=.03;
+const f=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshStandardMaterial({color:'#9a9892'})); f.rotation.x=-Math.PI/2; f.receiveShadow=true; s.add(f);
+const cam=new THREE.PerspectiveCamera(n('fov',40),innerWidth/innerHeight,.05,9000), d=n('dist',R*2.6), y=n('yaw',35)*Math.PI/180, p=n('pitch',18)*Math.PI/180; const ty=n('ty',c.y);
+cam.position.set(c.x+d*Math.sin(y)*Math.cos(p),ty+d*Math.sin(p),c.z-d*Math.cos(y)*Math.cos(p)); cam.lookAt(c.x,ty,c.z); r.render(s,cam);
+let tris=0; G.traverse(m=>{if(m.geometry)tris+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3*(m.count??1)});
+console.log(`tris=${tris} size=${bb.getSize(new THREE.Vector3()).toArray().map(v=>v.toFixed(2))} min=${bb.min.toArray().map(v=>v.toFixed(2))}`); document.title='ready';
+</script>
