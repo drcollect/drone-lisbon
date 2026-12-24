@@ -63,7 +63,7 @@ The city is the one of Bike Lisbon; its README explains how the map tables, text
 - `src/render/citylights.js`: the street lamps of the whole city, for the view at night.
 - `src/render/`: materials, sky, tiles, street furniture, people, traffic, far shore. `src/place.js`: the two places.
 - `src/sights.js`: the sights to find and their book. `src/photo.js`: the camera and the postcard. Both keep everything on the player's device.
-- `src/xmas/`: the Christmas mode, loaded when it is first wanted. `mode.js` is the game, `troll.js` what Rabugento does and `trollmodel.js` how he is built, `santa.js` the sleigh, `deco.js` lights and tree, `noise.js` sounds and the tune. The character, his story and the music were made for this game.
+- `src/xmas/`: the Christmas mode, loaded when it is first wanted. `mode.js` is the game, `troll.js` what Rabugento does and `trollmodel.js` how he is built, `santa.js` the sleigh, `deco.js` lights and tree, `noise.js` the sounds, `music.js` the orchestra: seven real recordings that change on the beat with what happens (`score.js` holds the beats). The character and his story were made for this game.
 - `CONVENTIONS.md`: axes, headings and units. `public/world-format.txt`: the map files.
 
 ## Test it
@@ -108,6 +108,7 @@ Page options: `christmas`, `x`, `z`, `y` (metres above the ground), `yaw` (degre
 - **Map tables** in `public/world/` and `public/world_belem/`: © OpenStreetMap contributors, Overture Maps Foundation. They are a derived database under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Use them, name the source, and share changed versions under the same licence.
 - **Ground heights**: Portugal's laser survey (DGT, MDT-2m, 2024), CC BY 4.0, changed.
 - **People, plants, surfaces, libraries**: see [THIRD_PARTY.md](THIRD_PARTY.md) and the [credits page](https://drcollect.github.io/drone-lisbon/credits.html).
+- **The Christmas music** in `public/music/`: two recordings are in the public domain, five by the Seoul Philharmonic Orchestra are CC BY-SA. If you change those five or cut them into a film, name the orchestra and keep the licence. See the credits page.
 - **The code and the 3D models made for this project**: [MIT](LICENSE). The outlines and positions taken from the map stay under the ODbL.
 
 This project has no connection with GIRA, EMEL, Carris or the city.

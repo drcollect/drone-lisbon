@@ -1,7 +1,5 @@
-// Sounds of the Christmas mode, worked out on the spot: heavy steps, a growl, snowballs, sleigh bells, a snore, and a small tune of our own for a music box.
+// Sounds of the Christmas mode, worked out on the spot: heavy steps, a growl, snowballs, sleigh bells, a snore, and two small chimes. The music is in music.js.
 const rnd = (a, b) => a + (b - a) * Math.random();
-/** [note above C5 in half tones, beats] — "Neve em Lisboa", in three-four time. */
-const TUNE = [[4, 1], [7, 1], [12, 1], [11, 1.5], [9, .5], [7, 1], [9, 1], [5, 1], [9, 1], [7, 3], [4, 1], [5, 1], [7, 1], [9, 1.5], [7, .5], [5, 1], [4, 1], [2, 1], [7, 1], [2, 3], [4, 1], [7, 1], [12, 1], [14, 1.5], [12, .5], [11, 1], [12, 1], [9, 1], [5, 1], [9, 3], [11, 1], [9, 1], [7, 1], [5, 1], [4, 1], [2, 1], [0, 3], [12, 3]], BASS = [0, 7, 5, 0, 5, 0, 7, 7, 0, 11, 5, 5, 7, 5, 0, 0];
 export class Noise {
   constructor(sound) { this.s = sound; this.jt = 0; }
   get ok() { return this.s.on && !this.s.muted && this.s.c; }
@@ -22,8 +20,7 @@ export class Noise {
   /** Sleigh bells, as long as he is near: called every frame. */
   bells(dt, x, y, z) { if (!this.ok || (this.jt -= dt) > 0) return; this.jt = .2; this.jn = ((this.jn ?? 0) + 1) % 4; const m = this.s.me, d = Math.hypot(x - m.x, z - m.z, y - (m.h ?? 0)), g = 14 / (14 + Math.max(0, d - 14)) * Math.max(0, 1 - d / 190); if (g < .03) return; const o = this.out(g * (this.jn % 2 ? .16 : .24), this.s.place(x, z, 14, 200).pan); for (const f of [3520, 4186, 5274]) this.tone(o, rnd(.5, 1), .13, f * rnd(.985, 1.015), f, { rise: .002 }); }
   note(f, vol, T, delay) { const o = (this.box ??= this.out(1, 0)); this.tone(o, vol, T, f, f, { delay, rise: .003 }); this.tone(o, vol * .3, T * .5, f * 3.01, f * 3.01, { delay, rise: .002 }); this.tone(o, vol * .12, T * .22, f * 6.1, f * 6.1, { delay, rise: .001 }); }
-  /** The music box. */
-  tune(vol = .15, beat = .37) { if (!this.ok) return; this.box = null; let t = .1; const C = 523.25; for (const [n, b] of TUNE) { this.note(C * 2 ** (n / 12), vol, Math.min(2, .7 + b * .5), t); t += b * beat; } BASS.forEach((n, i) => { const at = .1 + i * 3 * beat; if (at > t) return; for (const [k, q] of [[0, 0], [7, 1], [12, 2]]) this.note(C / 4 * 2 ** ((n + k) / 12), vol * .5, .9, at + q * beat); }); }
-  got(k) { if (!this.ok) return; const C = 523.25; [0, 4, 7, 12].forEach((n, i) => this.note(C * 2 ** ((n + k * 1) / 12), .14, .8, i * .07)); }
-  oh() { if (!this.ok) return; const C = 392; [7, 3, 0].forEach((n, i) => this.note(C * 2 ** (n / 12), .13, .7, i * .13)); }
+  /** A present found, a present lost. r: the root that fits the music, in half tones above C. */
+  got(r) { if (!this.ok) return; const C = 523.25 * 2 ** ((r ?? 0) / 12); [0, 4, 7, 12, 16].forEach((n, i) => this.note(C * 2 ** (n / 12), .2, .9, i * .06)); }
+  oh(r) { if (!this.ok) return; const C = 523.25 * 2 ** ((r ?? 0) / 12); [7, 4, 0, -5].forEach((n, i) => this.note(C * 2 ** (n / 12), .17, .7, i * .13)); }
 }

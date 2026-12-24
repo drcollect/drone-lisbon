@@ -11,6 +11,9 @@ The project's own code and models are under the MIT licence (see [LICENSE](LICEN
 | Far hills west of Belém: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Changed | far hills | Copernicus DEM terms |
 | 26 people and their movements, Microsoft Rocketbox, simplified | `public/people/` | MIT, text below |
 | Plants, furniture, skies, surfaces from Poly Haven and ambientCG, changed | `public/props/`, `public/tex/` | CC0 |
+| Christmas music: In the Hall of the Mountain King (Czech National Symphony Orchestra for Musopen), Carol of the Bells (United States Air Force Band of the Rockies), shortened and levelled | `public/music/king.mp3`, `bells.mp3` | Public domain |
+| Christmas music: Jingle Bells, The First Noel, Joy to the World, Silent Night, Seoul Philharmonic Orchestra (서울시립교향악단), 2020, shortened and levelled | `public/music/jingle.mp3`, `noel.mp3`, `joy.mp3`, `silent.mp3` | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Christmas music: We Wish You a Merry Christmas, Seoul Philharmonic Orchestra (서울시립교향악단), 2020, shortened and levelled | `public/music/wish.mp3` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | three.js, meshoptimizer, fflate | in the built game | MIT |
 | Rapier | in the built game | Apache 2.0 |
 
