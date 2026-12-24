@@ -45,7 +45,7 @@ export class Photo {
   }
   postcard(pic, sight) {
     const w = pic.width, h = pic.height, u = Math.min(w, h) / 1000, b = Math.round(38 * u), low = Math.round(150 * u), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = w + 2 * b; k.height = h + b + low; g.fillStyle = '#f4efe3'; g.fillRect(0, 0, k.width, k.height); g.drawImage(pic, b, b);
-    const b_ = this.drone, S = this.S, area = S.area(b_.x, b_.z), street = this.hud.street, name = sight?.name ?? street ?? area, H = Math.floor(S.hour), M = Math.floor(S.hour % 1 * 60), sub = `${area === name ? '' : area + ', '}Lisboa, ${String(H).padStart(2, '0')}:${String(M).padStart(2, '0')}`; this.title = name;
+    const b_ = this.drone, S = this.S, area = S.area(b_.x, b_.z), street = this.hud.street, name = S.subject?.(this.cam) ?? sight?.name ?? street ?? area, H = Math.floor(S.hour), M = Math.floor(S.hour % 1 * 60), sub = `${area === name ? '' : area + ', '}Lisboa, ${String(H).padStart(2, '0')}:${String(M).padStart(2, '0')}`; this.title = name;
     const line = (t, x, y, px, wt, col, max, al = 'left') => { g.textAlign = al; g.fillStyle = col; do g.font = `${wt} ${px}px ${F}`; while (g.measureText(t).width > max && --px > 8); g.fillText(t, x, y); }, y = h + b; g.textBaseline = 'alphabetic'; const site = /^(localhost|127\.|\[)/.test(location.host) ? 'Drone Lisbon' : location.host, right = Math.min(w * .36, 420 * u);
     line(name, b, y + 72 * u, 54 * u, 700, '#1c4a94', w - right - 30 * u); line(sub, b, y + 114 * u, 27 * u, 500, '#16233d', w - right - 30 * u); line(site, w + b, y + 66 * u, 30 * u, 600, '#1c4a94', right, 'right'); line('Map data © OpenStreetMap contributors', w + b, y + 112 * u, 22 * u, 500, '#16233dcc', right, 'right'); return k;
   }

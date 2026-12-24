@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export const NL = 10; // lamps that light their surroundings at once
 export const env = {
-  uTime: { value: 0 }, uNight: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uEye: { value: new THREE.Vector3() }, uWet: { value: 0 }, uRain: { value: 0 }, uMist: { value: 0 }, uCover: { value: 0 }, // weather.js
+  uTime: { value: 0 }, uNight: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uEye: { value: new THREE.Vector3() }, uWet: { value: 0 }, uRain: { value: 0 }, uMist: { value: 0 }, uCover: { value: 0 }, uSnow: { value: 0 }, // weather.js, xmas/
   uLamps: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -999, 0, 0)) }, uLampCol: { value: new THREE.Color('#ffb765') }, uFogCol2: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uHead: { value: new THREE.Vector4(0, -999, 0, 0) },
   // the live picture of the street (street_light.js): two cubes and how far they are blended, where each was taken, light by direction, street height, and 1 while the picture itself is being taken
   tSt0: { value: null }, tSt1: { value: null }, tIrr: { value: null }, uSt0: { value: new THREE.Vector4(0, -999, 0, 0) }, uSt1: { value: new THREE.Vector4(0, -999, 0, 0) }, uStMix: { value: 1 }, uStOn: { value: 0 }, uStG: { value: 0 }, uProbe: { value: 0 },
@@ -53,19 +53,26 @@ const SHADE = /* glsl */`
 }
 #endif
 `;
+/** Snow on whatever faces up, in patches; gSnow: how much of it stays lying (the ground sets it by surface). Only in the Christmas mode, see xmas/. */
+const BARE = /^(water|vehicle|people|sign|litter|under|bare)/, SNOW_PARS = /* glsl */`
+uniform float uSnow; float gSnow = 1.; float snh_(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float snn_(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(snh_(i), snh_(i + vec2(1., 0.)), f.x), mix(snh_(i + vec2(0., 1.)), snh_(i + 1.), f.x), f.y); }`, SNOW = /* glsl */`
+if (uSnow > .01 && gSnow > .01) { vec3 wn_ = inverseTransformDirection(normal, viewMatrix); if (wn_.y > .2) { float n_ = snn_(vWp.xz * .38) * .55 + snn_(vWp.xz * 1.7 + 9.) * .45, t_ = .80 - .66 * gSnow * uSnow, a_ = smoothstep(.52, .84, wn_.y + (n_ - .5) * .5) * smoothstep(t_ - .10, t_ + .12, n_) * smoothstep(0., .25, uSnow); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.76, .83, .95) * (.88 + .16 * n_), a_ * .94); roughnessFactor = mix(roughnessFactor, .78, a_); metalnessFactor *= 1. - a_; } }
+`;
 /** Hook world position, street-lamp light and haze into a built-in material. extra(shader) may add more. */
 export function wire(mat, extra, key = '') {
   const own = mat.onBeforeCompile, ownKey = mat.customProgramCacheKey; mat.fog = false;
   mat.onBeforeCompile = (s, r) => {
     own?.call(mat, s, r);
-    for (const k of ['uTime', 'uNight', 'uLamps', 'uLampCol', 'uEye', 'uSun', 'uFogCol2', 'uFogSun', 'uMist', 'uHead', 'tNoise', 'uStG', ...(look.street ? ['tSt0', 'tSt1', 'tIrr', 'uSt0', 'uSt1', 'uStMix', 'uStOn', 'uProbe'] : [])]) s.uniforms[k] = env[k];
+    for (const k of ['uTime', 'uNight', 'uLamps', 'uLampCol', 'uEye', 'uSun', 'uFogCol2', 'uFogSun', 'uMist', 'uHead', 'tNoise', 'uStG', 'uSnow', ...(look.street ? ['tSt0', 'tSt1', 'tIrr', 'uSt0', 'uSt1', 'uStMix', 'uStOn', 'uProbe'] : [])]) s.uniforms[k] = env[k];
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 q_ = vec4(transformed, 1.); 
       #ifdef USE_INSTANCING
         q_ = instanceMatrix * q_;
       #endif
       vWp = (modelMatrix * q_).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', (look.street ? '#define STREET\n' : '') + '#include <common>\nvarying vec3 vWp;' + LAMP_PARS + (look.street ? STREET_PARS : 'uniform float uStG;') + SHADE_PARS)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', (look.street ? '#define STREET\n' : '') + '#include <common>\nvarying vec3 vWp;' + LAMP_PARS + (look.street ? STREET_PARS : 'uniform float uStG;') + SHADE_PARS + (BARE.test(key) ? '' : SNOW_PARS))
+      .replace('#include <lights_physical_fragment>', (BARE.test(key) ? '' : SNOW) + '#include <lights_physical_fragment>')
       .replace('#include <lights_fragment_end>', SHADE + '#include <lights_fragment_end>')
       .replace('#include <opaque_fragment>', `if (uNight > .02) { vec3 wn_ = inverseTransformDirection(normal, viewMatrix); outgoingLight += diffuseColor.rgb * lampLight(vWp, wn_) * uNight; }\n#include <opaque_fragment>`)
       .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = haze(gl_FragColor.rgb, vWp);

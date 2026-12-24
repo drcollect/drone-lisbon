@@ -1,9 +1,11 @@
 // Sky, sun and moon for Lisbon on a June day. Colours are set by the sun's height; the environment light is taken from this same sky.
 import * as THREE from 'three'; import { SunLight } from 'three/addons/lights/SunLight.js'; import { env } from './env.js'; import { LAYER } from './street_light.js'; import { clamp, smooth } from '../util.js';
-const C = (h, k = 1) => new THREE.Color(h).multiplyScalar(k), LAT = 38.71 * Math.PI / 180, DEC = 23.2 * Math.PI / 180;
+const C = (h, k = 1) => new THREE.Color(h).multiplyScalar(k), LAT = 38.71 * Math.PI / 180;
+/** Where the sun stands at noon: June with summer time, or December (xmas/). */
+export const JUNE = { dec: 23.2, noon: 13.62 }, DECEMBER = { dec: -23.4, noon: 12.6 }, season = { ...JUNE };
 // sun height (degrees), zenith, horizon, glow round the sun, sunlight, its strength
 const KEY = [[-18, C('#060a18', .8), C('#141a30', .9), C('#0b1020', 0), C('#8fa8d8'), 0], [-9, C('#0c1638', 1), C('#30345a', 1), C('#5a3040', .5), C('#8fa8d8'), 0], [-3, C('#1b3068', .9), C('#ae7f8a', .78), C('#ff7038', 1.1), C('#ff7030'), 0], [2, C('#4468a4', 1), C('#efae88', 1.05), C('#ff9440', 1.7), C('#ff7a38'), 2.4], [9, C('#4a7dbd', 1.1), C('#f4d2ae', 1.15), C('#ffb868', 1.5), C('#ffac62'), 5], [22, C('#4383c9', 1.15), C('#ebe4d6', 1.2), C('#ffdca8', 1), C('#ffd29a'), 6.4], [40, C('#3a7dcc', 1.2), C('#d3e3ee', 1.25), C('#fff0d8', .8), C('#ffe6c4'), 6.8], [75, C('#3376ca', 1.2), C('#cbe0f2', 1.3), C('#fff6ea', .8), C('#fff2de'), 6.9]];
-export function sunAt(hour) { const H = (hour - 13.62) * 15 * Math.PI / 180, sh = Math.sin(LAT) * Math.sin(DEC) + Math.cos(LAT) * Math.cos(DEC) * Math.cos(H), el = Math.asin(sh); const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(LAT) - Math.tan(DEC) * Math.cos(LAT)) + Math.PI; return { el, az, dir: new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)) }; }
+export function sunAt(hour) { const DEC = season.dec * Math.PI / 180, H = (hour - season.noon) * 15 * Math.PI / 180, sh = Math.sin(LAT) * Math.sin(DEC) + Math.cos(LAT) * Math.cos(DEC) * Math.cos(H), el = Math.asin(sh); const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(LAT) - Math.tan(DEC) * Math.cos(LAT)) + Math.PI; return { el, az, dir: new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)) }; }
 
 const VERT = 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }';
 const FRAG = /* glsl */`varying vec3 vD; uniform vec3 zen, hor, glow, uSunD, sunC, uMoon; uniform float uProbe, uT, night, disc, uCl, uPh, uEl, uMist, uCover; uniform vec3 uFogCol2, uFogSun; uniform sampler2D tSky, tNoise;

@@ -1,0 +1,52 @@
+// Lisbon dressed for Christmas: strings of bulbs across the streets, lights in the trees, a tall tree with wooden stalls on the big square, garlands on the trams.
+import * as THREE from 'three'; import { PL } from '../place.js'; import { along } from '../sim/world.js'; import { propMat } from '../render/env.js'; import { box, cone, cyl, sphere, merge, tube } from '../models/kit.js'; import { rng } from '../util.js'; import { bulbs } from './bits.js';
+const GOLD = ['#ffd08a', '#ffb44e', '#ffe2b0'], ICE = ['#a9d4ff', '#ffffff', '#6fb2ff'], MANY = ['#ff4b3a', '#ffc04a', '#3fd07a', '#4a9dff', '#ff7ac0'], RED = ['#ff5136', '#ffcf7a', '#ff5136'], SETS = [GOLD, GOLD, ICE, MANY, RED];
+/** Where the big tree stands: a free corner of the square one starts on. */
+export const TREE = PL.id ? { x: -6064, z: 1158, h: 27 } : { x: -66, z: -40, h: 29 };
+const CROWN = { jacaranda: [6.7, 4], plane: [10.2, 4.7], nettle: [7.1, 3.5], orange: [3.1, 1.3], olive: [3.4, 2], palm: [9.6, 1.9], pine: [10.5, 3.6], cypress: [6.2, 1.1] };
+const hash = (s) => { let h = 7; for (const c of s ?? '') h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return h; };
+
+export class Deco {
+  constructor({ world, tiles, scene, life, q }) { Object.assign(this, { w: world, t: tiles, life, q }); this.g = new THREE.Group(); this.g.visible = false; scene.add(this.g); this.on = new Map(); this.wire = new THREE.LineBasicMaterial({ color: '#1b2430', transparent: true, opacity: .55 }); this.garlands = []; }
+  show(on) { this.g.visible = on; if (on) { if (!this.tree) this.big(); this.solid(true); } else this.solid(false); }
+  /** One tile a frame. */
+  update(x, z) {
+    if (!this.g.visible) return; for (const [t, o] of this.on) { if (!this.t.live.has(t.k)) { this.g.remove(o.p, o.l); o.p.geometry.dispose(); o.l.geometry.dispose(); this.on.delete(t); } else o.l.visible = Math.hypot(t.x - x, t.z - z) < 330; }
+    let b = null, d = 1e9; for (const t of this.t.live.values()) if (!this.on.has(t)) { const e = Math.hypot(t.x - x, t.z - z); if (e < d) { d = e; b = t; } } if (b) this.build(b); this.trams(x, z);
+  }
+  build(t) {
+    const w = this.w, G = w.graph, C = G.cell, L = [], W = [], x0 = t.x - 125, z0 = t.z - 125, ids = new Set(), few = this.q < .75; for (let i = Math.floor(x0 / C); i <= Math.floor((x0 + 250) / C); i++) for (let j = Math.floor(z0 / C); j <= Math.floor((z0 + 250) / C); j++) for (const id of G.grid.get(i + '_' + j) ?? []) ids.add(id);
+    for (const id of ids) { const e = G.edges[id]; if (!e.n || e.len < 16 || /Ciclovia|Túnel/.test(e.n)) continue; const set = SETS[hash(e.n) % SETS.length]; for (let s = 8 + (id % 5); s < e.len - 5; s += few ? 34 : 23) { const p = along(e, s); if (p.x < x0 || p.z < z0 || p.x >= x0 + 250 || p.z >= z0 + 250) continue; this.arch(p, set, L, W, (id + Math.round(s)) % 2); } }
+    const n = few ? 7 : 20; for (const [x, z, kind, k] of t.data.trees) { const [m, r] = CROWN[kind] ?? CROWN.nettle, y = w.height(x, z) + m * k, R = r * k * 1.02, tall = kind === 'cypress' ? 4.4 : 1; for (let i = 0; i < n; i++) { const a = i * 2.39996 + x, u = 1 - 1.75 * (i + .5) / n, c = Math.sqrt(1 - u * u); L.push([x + Math.cos(a) * c * R, y + u * R * tall, z + Math.sin(a) * c * R, GOLD[i % 3], .1]); } }
+    const p = bulbs(L), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W, 3)); const l = new THREE.LineSegments(g, this.wire); p.visible = L.length > 0; this.g.add(p, l); this.on.set(t, { p, l });
+  }
+  /** A string of bulbs from house to house, with a star in the middle where there is room. */
+  arch(p, set, L, W, star) {
+    const w = this.w, nx = -p.dz, nz = p.dx, side = (k) => { for (let d = 1.5; d < 15; d += .5) if (w.surface(p.x + nx * d * k, p.z + nz * d * k) === 255) return d; return 0; }, a = side(-1), b = side(1), D = a + b; if (!a || !b || D < 4.5 || D > 25) return;
+    const g = w.height(p.x, p.z), y = g + Math.min(9.2, 5.8 + D * .16), ax = p.x - nx * a, az = p.z - nz * a; if (Math.min(w.top(ax - nx, az - nz), w.top(p.x + nx * (b + 1), p.z + nz * (b + 1))) < y + .5) return;
+    const n = Math.max(6, Math.round(D / (this.q < .75 ? 1.1 : .62))), sag = .4 + D * .055, at = (u) => [ax + nx * D * u, y - 4 * sag * u * (1 - u), az + nz * D * u]; let o = null; for (let i = 0; i <= n; i++) { const q = at(i / n); if (o) W.push(...o, ...q); o = q; L.push([q[0], q[1] - .08, q[2], set[i % set.length], .11]); }
+    if (star && D > 6.5) { const [x, h, z] = at((a) / D), R = Math.min(1.25, D * .1); for (let i = 0; i < 20; i++) { const u = i / 20 * 5, k = Math.floor(u * 2) / 2, f = u * 2 - Math.floor(u * 2), P = (v) => { const an = v / 5 * 6.2832, r = v % 1 ? R * .42 : R; return [Math.sin(an) * r, Math.cos(an) * r]; }, [x1, y1] = P(k), [x2, y2] = P(k + .5), X = x1 + (x2 - x1) * f, Y = y1 + (y2 - y1) * f; L.push([x + nx * X, h - R - .15 + Y, z + nz * X, set[0], .12]); } }
+  }
+  /** The big tree, its lights and the stalls round it. */
+  big() {
+    const { x, z, h } = TREE, y = this.w.height(x, z), r = rng(12), G = new THREE.Group(), green = ['#1d4a30', '#235a39', '#1a4230'], parts = [cyl(.7, .8, 3, '#5a4433', 0, 0, 0, 10)], N = 9, R0 = h * .29; G.position.set(x, y, z); G.name = 'tree';
+    const rad = (v) => R0 * (1 - v) ** .92 + .25; // half width at a height 0–1 of the green part
+    for (let i = 0; i < N; i++) { const v = i / N, R = rad(v) * 1.02, H = h / N * 1.75, Y = 2 + v * (h - 3), m = Math.round(R * 7) + 8; parts.push(cone(R * .86, H, green[i % 3], 0, Y, 0, 18)); for (let k = 0; k < m; k++) { const a = (k + (i % 2) * .5) / m * 6.2832 + r() * .1, l = R * (.94 + .16 * r()), c = Math.cos(a), s = Math.sin(a); parts.push(tube([c * l * .52, Y + H * .36, s * l * .52], [c * l, Y - .15 - .35 * r(), s * l], .52, green[(k + i) % 3], 4, .05)); } }
+    const ball = ['#c8402f', '#e2a33a', '#e8e2d2', '#2f63b5']; for (let i = 0; i < 90; i++) { const v = ((i + .5) / 90) ** 1.35 * .93, a = i * 2.39996, R = rad(v) * 1.03; parts.push(sphere(.36 - .12 * v, ball[i % 4], Math.cos(a) * R, 1.75 + v * (h - 3), Math.sin(a) * R, [1, 1, 1], 9, 6)); }
+    parts.push(cyl(R0 * .62, R0 * .66, .5, '#d9d3c4', 0, 0, 0, 24)); const paper = ['#b8392c', '#2c5fae', '#e0a63c', '#3c7a56', '#efe7d6']; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + r() * .2, s = .7 + r() * .9, R = R0 * .95 + r() * .8, c = Math.cos(a) * R, d = Math.sin(a) * R, o = i % 5; parts.push(box(s, s * .8, s, paper[o], c, 0, d, [0, 0, 0]), box(s * 1.03, s * .82, s * .16, paper[(o + 2) % 5], c, 0, d), box(s * .16, s * .82, s * 1.03, paper[(o + 2) % 5], c, 0, d)); }
+    // stalls: wood, striped roof, a lit counter
+    const Ls = [], stall = (a, k) => { const D = R0 + 9.5, c = Math.cos(a), s = Math.sin(a), l = [box(3.4, .95, .5, '#7a5236', 0, 0, -1.1), box(3.4, 2.5, .14, '#6b472f', 0, 0, 1.15), box(.14, 2.5, 2.3, '#7a5236', -1.65, 0, 0), box(.14, 2.5, 2.3, '#7a5236', 1.65, 0, 0), box(3.1, .1, .5, '#e9d9b8', 0, .95, -1.1), box(3, 1.2, .06, '#f2c67c', 0, 1.1, 1.06)]; for (let i = 0; i < 8; i++) l.push(box(.5, .1, 3.3, i % 2 ? '#efe7d6' : ['#b8392c', '#2c5fae'][k % 2], -1.75 + i * .5, 2.75, -.15, [.22, 0, 0])); for (let i = 0; i < 5; i++) l.push(sphere(.16, paper[i], -1.1 + i * .55, 1.2, -1.1, [1, 1, 1], 7, 5)); const g = merge(l), t = Math.atan2(c, s) + Math.PI; g.rotateY(t); g.translate(c * D, 0, s * D); parts.push(g); for (let i = 0; i < 9; i++) { const v = new THREE.Vector3(-1.7 + i * .425, 2.42, -1.75).applyAxisAngle(new THREE.Vector3(0, 1, 0), t); Ls.push([v.x + c * D, v.y, v.z + s * D, MANY[i % 5], .1]); } };
+    for (let k = 0; k < 7; k++) stall(.45 + k / 7 * 6.2832, k); const geo = merge(parts), m = new THREE.Mesh(geo, propMat({ roughness: .78 }, null, 'xtree')); m.castShadow = m.receiveShadow = true; G.add(m); this.geo = geo;
+    const turns = 9, n = this.q < .75 ? 260 : 620; for (let i = 0; i < n; i++) { const v = i / n, a = v * turns * 6.2832, R = rad(v * .96) * 1.09; Ls.push([Math.cos(a) * R, 1.8 + v * (h - 3.3), Math.sin(a) * R, GOLD[i % 3], .15]); } for (let i = 0; i < 26; i++) { const a = i / 26 * 6.2832, R = R0 + 8.2, y_ = 4.2 + .7 * Math.sin(a * 7); Ls.push([Math.cos(a) * R, y_, Math.sin(a) * R, GOLD[i % 3], .13]); }
+    { const s = new THREE.Shape(), R = 1.7; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, q = i % 2 ? R * .43 : R; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q); } const st = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .3, bevelEnabled: false }).translate(0, 0, -.15), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf6a').multiplyScalar(2.4) })); st.position.y = h + 1.5; G.add(st); this.star = st; Ls.push([0, h + 1.5, 0, '#ffc860', 1.5]); }
+    G.add(bulbs(Ls)); this.tree = G; this.g.add(G);
+  }
+  /** The tree and the stalls stop the drone like everything else. */
+  solid(on) { const w = this.w, s = w.shapes.get('xtree'); if (on && !s) { const { x, z } = TREE, n = new Set(w.high?.keys()); w.addShape('xtree', this.geo.attributes.position.array, null, x, w.height(x, z), z); this.cells = [...(w.high?.keys() ?? [])].filter((k) => !n.has(k)); } else if (!on && s) { if (s.on) { w.what.delete(s.on.handle); w.phys.removeCollider(s.on, false); w.stale = true; } w.shapes.delete('xtree'); for (const k of this.cells) w.high.delete(k); } }
+  /** Bulbs along the roof edge of the trams nearby and a wreath on the front. */
+  trams(x, z) {
+    const l = []; for (const t of this.life.trams) if (!t.away && t.x !== undefined && t.q) { const d = Math.hypot(t.x - x, t.z - z); if (d < 420) t.q.forEach((p, i) => p && l.push([d, t, p, i])); } l.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < 12; i++) { let o = this.garlands[i]; const e = l[i]; if (!e) { if (o) o.visible = false; continue; } if (!o) { const L = []; for (let k = 0; k <= 22; k++) for (const s of [-1, 1]) L.push([s * 1.24, 3.0 - .07 * (k % 2), -4.1 + k * 8.2 / 22, MANY[(k + (s > 0 ? 2 : 0)) % 5], .09]); for (let k = 0; k < 12; k++) for (const s of [-1, 1]) { const a = k / 12 * 6.2832; L.push([Math.cos(a) * .42, 1.35 + Math.sin(a) * .42, s * 4.42, k % 3 ? '#58d98a' : '#ff5136', .08]); } o = bulbs(L); o.rotation.order = 'YXZ'; o.frustumCulled = false; this.garlands.push(o); this.g.add(o); }
+      const [, t, p, n] = e, B = this.life.body, [hx, hz, top] = t.modern ? B.modern[Math.min(n, B.modern.length - 1)] : B.small; o.visible = true; o.position.set(p[0], p[1], p[2]); o.rotation.set(p[4] ?? 0, -p[3], 0); o.scale.set(hx / 1.2, top / 3.3, hz / 4.2); }
+  }
+}

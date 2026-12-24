@@ -80,6 +80,7 @@ export function groundMaterial(T) {
         gCol *= mix(1., mix(.76, .47, soak), uWet); gRough = mix(gRough, max(gRough * .34, .09), uWet * soak); gSp = mix(gSp, 1.25, uWet * soak); nn *= 1. - .35 * uWet; gCol *= 1. - .35 * pud; gRough = mix(gRough, .035, pud); nn *= 1. - pud; gAO = mix(gAO, 1., pud); gSp = mix(gSp, 1.45, pud);
         if (uRain > .01 && dist < 24.) { for (int k = 0; k < 2; k++) { vec2 g_ = p * (k == 0 ? 3.1 : 4.3) + float(k) * 7.7, id = floor(g_); vec3 r0 = hs(id.x, id.y, 17. + float(k)); float T_ = uTime * 1.7 + r0.x * 9., t_ = fract(T_); vec3 r1 = hs(id.x, id.y, floor(T_)); vec2 o = fract(g_) - .5 - (r1.xy - .5) * .5; float l = length(o), w = l - t_ * .42; nn += o / max(l, .02) * sin(w * 44.) * exp(-abs(w) * 20.) * (1. - t_) * step(r1.z, uRain) * (.10 + .55 * pud) * (1. - smoothstep(9., 24., dist)) * soak; } }
       }
+      gSnow = c == 8 ? 0. : c == 1 || c == 3 || c == 14 ? .34 : c == 2 || c == 9 ? .42 : c == 0 || c == 11 || c == 12 ? .60 : c == 6 ? .5 : .96; // trodden streets, white gardens
       gN = normalize(vec3(nn, 1.));`);
     // ground is seen from above: tangent x = east, bitangent = north
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `{ vec3 up_ = inverseTransformDirection(normal, viewMatrix), t_ = normalize(vec3(up_.y, -up_.x, 0.)), b_ = cross(up_, t_); normal = normalize((viewMatrix * vec4(normalize(t_ * gN.x - b_ * gN.y + up_ * gN.z), 0.)).xyz); }`);
