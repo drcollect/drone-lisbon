@@ -41,7 +41,7 @@ It goes together with the others: `&christmas`, `&hour=20.8` (time of day), `&y=
 
 "Fly with friends" on the start page, or I while flying, makes a link. Whoever opens it begins beside you. Everybody has a colour and a name, an arrow shows where the others are, and "Fly there" in the list brings you to them. Time of day and weather are the same for all. There are no accounts, no chat and no list of rooms.
 
-Every game flies its own drone and sends its position ten times a second; the others see it 0.15 to 0.7 seconds later, depending on the line. A small server (`rooms/`, for Cloudflare Workers) passes that on. It keeps time of day, weather and place of a room, and forgets them ten minutes after the last one has left. Names and positions are only passed on; a name is gone when its player leaves. The game shows the button only if it knows the address of such a server (`src/net/where.js`). On your own computer it looks for one on port 5340:
+Every game flies its own drone and sends its position ten times a second; the others see it 0.15 to 0.7 seconds later, depending on the line. A small server (`rooms/`, for Cloudflare Workers) passes that on. It keeps time of day, weather and place of a room, and forgets them ten minutes after the last one has left. Names and positions are only passed on; a name is gone when its player leaves. The game shows the button only if it knows the address of such a server (`src/net/where.js`), and the server lets in only the pages named in `rooms/wrangler.toml`. For a copy of your own, change both and run `npx wrangler deploy` in `rooms/`. On your own computer the game looks for a server on port 5340:
 
 ```bash
 npm run rooms
