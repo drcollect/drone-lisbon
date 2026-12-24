@@ -23,6 +23,19 @@ Drone Lisbon is based on [Bike Lisbon](https://github.com/drcollect/bike-lisbon)
 - Christmas in Lisbon: snow on the roofs, lights across the streets, a tall tree, and Father Christmas on his sleigh. He has lost seven presents over the city. Find them before Rabugento finds you: a grumpy troll, 28 metres tall, who climbs over the roofs, throws snowballs and takes your drone for a mosquito.
 - "Fly for me" takes you to any sight. 20 street stories wait for those who come down to the street.
 
+## Start anywhere
+
+Add `?at=` to the address and the flight begins there. Belém is found by itself, no `place=` needed.
+
+| Link | Begins |
+|---|---|
+| [`?at=Rua Augusta`](https://drcollect.github.io/drone-lisbon/?at=Rua%20Augusta) | in a street, one of about 1,250. Accents, house numbers and small typing mistakes do not matter |
+| [`?at=Elevador de Santa Justa`](https://drcollect.github.io/drone-lisbon/?at=Elevador%20de%20Santa%20Justa), [`?at=Alfama`](https://drcollect.github.io/drone-lisbon/?at=Alfama) | in front of a sight, or above a part of town |
+| [`?at=38.7107,-9.1370`](https://drcollect.github.io/drone-lisbon/?at=38.7107,-9.1370) | at coordinates, latitude first, as map sites copy them. `?lat=38.7107&lon=-9.1370` works too |
+| [`?at=random`](https://drcollect.github.io/drone-lisbon/?at=random) | at a random place |
+
+It goes together with the others: `&christmas`, `&hour=20.8` (time of day), `&y=60` (metres above the ground), `&yaw=90` (heading in degrees, 90 is east).
+
 ## Run it
 
 ```bash
@@ -61,7 +74,7 @@ The city is the one of Bike Lisbon; its README explains how the map tables, text
 - `src/sim/drone.js`: how the drone flies, at 120 steps a second. `solid.js`: everything it can bump into, taken from what is drawn. `pilot.js`: "Fly for me". `course.js`: the ring courses. All of it runs without a browser.
 - `src/render/craft.js`, `src/models/drone.js`: the drone and its two cameras. `src/controls.js`: keys, thumb sticks, gamepad. `src/rings.js`: the races.
 - `src/render/citylights.js`: the street lamps of the whole city, for the view at night.
-- `src/render/`: materials, sky, tiles, street furniture, people, traffic, far shore. `src/place.js`: the two places.
+- `src/render/`: materials, sky, tiles, street furniture, people, traffic, far shore. `src/place.js`: the two places. `src/at.js`: where a link begins, `src/streets.js` its list, written by `tools/streets.mjs`.
 - `src/sights.js`: the sights to find and their book. `src/photo.js`: the camera and the postcard. Both keep everything on the player's device.
 - `src/xmas/`: the Christmas mode, loaded when it is first wanted. `mode.js` is the game, `troll.js` what Rabugento does and `trollmodel.js` how he is built, `santa.js` the sleigh, `deco.js` lights and tree, `noise.js` the sounds, `music.js` the orchestra: seven real recordings that change on the beat with what happens (`score.js` holds the beats). The character and his story were made for this game.
 - `CONVENTIONS.md`: axes, headings and units. `public/world-format.txt`: the map files.
@@ -83,6 +96,7 @@ These open the game in Chrome while `npm run dev` runs.
 | `node tools/ui.mjs` | clicks through everything on a computer, a phone upright and a phone sideways |
 | `node tools/ride.mjs`, `node tools/ride2.mjs last` (or `long`, `leave`, `street`) | lands on moving trams and cars, rides along and takes off again |
 | `node tools/race.mjs` | flies every race with stick and keys, calm and in sport |
+| `node tools/at.mjs` | links with `?at=`: names in many spellings, coordinates, and free air at every start |
 | `node tools/xmas.mjs` | plays the Christmas mode from the first present to the ear muffs |
 | `node tools/tales.mjs` | visits every street story |
 | `node tools/sound.mjs` | loudness, peak and spectrum of the sound mix |

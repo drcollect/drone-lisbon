@@ -6,7 +6,7 @@ The project's own code and models are under the MIT licence (see [LICENSE](LICEN
 
 | What | Where | Licence |
 |---|---|---|
-| Map tables derived from © OpenStreetMap contributors and Overture Maps Foundation | `public/world/`, `public/world_belem/`, `src/sim/signals.js`, footprints in `src/models/` | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| Map tables derived from © OpenStreetMap contributors and Overture Maps Foundation | `public/world/`, `public/world_belem/`, `src/sim/signals.js`, `src/streets.js`, footprints in `src/models/` | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Ground heights: MDT-2m © Direção-Geral do Território, changed; GEDTM30, changed | inside the map tables, far hills | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Far hills west of Belém: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Changed | far hills | Copernicus DEM terms |
 | 26 people and their movements, Microsoft Rocketbox, simplified | `public/people/` | MIT, text below |
