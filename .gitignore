@@ -4,6 +4,7 @@ dist/
 .venv/
 shots/
 .vercel
+.wrangler/
 .env*
 .claude/
 .DS_Store

@@ -2,7 +2,7 @@
 import * as THREE from 'three'; import { droneParts, MOTORS, PROP_R, PROP_Y, GIMBAL } from '../models/drone.js'; import { vehicleMaterial } from './vehiclemat.js'; import { env } from './env.js'; import { clamp, damp, wrapPi } from '../util.js';
 const UP = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(), O = { x: 0, y: 0, z: 0 };
 export const SIZE = 1.12, TILT = [-Math.PI / 2, .45];
-const round = (f, n = 128) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + .5) / n * 2 - 1, y = (j + .5) / n * 2 - 1, [r, v, b, a] = f(Math.hypot(x, y), Math.atan2(y, x)); d.data.set([r * 255, v * 255, b * 255, a * 255], (j * n + i) * 4); } g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+export const round = (f, n = 128) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + .5) / n * 2 - 1, y = (j + .5) / n * 2 - 1, [r, v, b, a] = f(Math.hypot(x, y), Math.atan2(y, x)); d.data.set([r * 255, v * 255, b * 255, a * 255], (j * n + i) * 4); } g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 export class Craft {
   constructor(scene) {
     const p = droneParts(), m = vehicleMaterial({ dirt: false }), mk = (g, par, mat = m, s = true) => { const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = s; par.add(o); return o; };

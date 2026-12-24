@@ -1,0 +1,16 @@
+# The room server for flying together, on Cloudflare Workers. Runs on the free plan.
+name = "drone-lisbon-rooms"
+main = "worker.js"
+compatibility_date = "2025-02-14"
+
+[vars]
+# the pages that may use it
+ORIGINS = "https://drone-lisbon.vercel.app https://drcollect.github.io"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
