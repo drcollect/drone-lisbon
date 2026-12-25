@@ -1,0 +1,27 @@
+Bike Lisbon map tables. Database derived from OpenStreetMap (© OpenStreetMap contributors) and Overture Maps. Licence: ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/
+
+Frame: metres. x east, y up, z south. Origin: longitude -9.13655, latitude 38.70755.
+  longitude = -9.13655 + x / 86981.9556        latitude = 38.70755 - z / 111009.9132
+
+world/base.bin      street network, tram lines, GIRA docks, squares, ground heights on a 5 m grid (int16, cm), wider terrain on a 120 m grid (int16, dm)
+world/t_<i>_<j>.bin one 250 m tile: ground, buildings, walls, trees, street furniture. Tile centre: ((i + .5) * 250, (j + .5) * 250)
+world/map.webp      overview map, 2 m per pixel, top left at x = -2000, z = -2500
+world_belem/        the same three kinds of files for Belém, in the same frame; its map starts at x = -7500, z = 0
+
+A .bin file, once inflated (zlib), is: uint32 length of the JSON, the JSON, then the packed arrays it lists under "buffers"
+(off, len, t = number type, k = 'raw', 'v' meshoptimizer vertex code or 'i' meshoptimizer index code, n = count, s = bytes each).
+
+Tile tables (JSON "data"), all [x, z, ...] in metres:
+  signs [x, y, z, turn, business kind, seed, width, name number (corner shops only)]    laundry [x, y, z, turn, variant]    trees [x, z, kind, scale, turn]
+  props.lamp, bench, bin, postbox, fountain, bikestand, busstop, bollard, signal, kiosk [x, z, turn]    props.car [x, z, heading]
+Tile arrays:
+  gp ground points, int16 x, y, z in cm from the tile centre (y above sea level), then the surface code    gn normals    gi triangles
+  bp, bn, bi buildings in the same units    ba wall coordinates    bc colour and floors    bs style + 16 * kind of house, wall kind, flags, seed (trim and chimneys are stored with the normal straight up)
+  wal walls with windows, 10 numbers each: x1, z1, x2, z2, foot, top, bay width in cm, style + 16 * wall kind + 256 * flags + 4096 * kind of house, seed + 256 * floors, colour    balc balconies: x, y, z, turn
+  Kinds of house: 0 plain, 1 cottage, 2 Pombaline, 3 tile front, 4 early 1900s, 5 modern, 6 empty. Where doors and windows are: src/houses.js
+  dp road markings and rails    ras surface code on a 0.5 m grid, 500 x 500    col walls: x1, z1, x2, z2, bottom, top in cm
+Surface codes: 0 calçada, 1 asphalt, 2 setts, 3 cycle track, 4 grass, 5 gravel, 6 steps, 7 yard, 8 water, 9 tram bed, 10 sand,
+  11 wave paving, 12 stone square, 13 kerb, 14 cycle lane, 254 river, 255 building
+
+Street network (in base.bin): graph.nodes = [x, z]; graph.edges = { a, b: node numbers, p: points, w: half width, k: 0 road, 1 pedestrian, 2 cycleway, n: name, o: one-way, s: surface, c: clearance }.
+Heights come from the laser survey terrain model MDT-2m (2024), © Direção-Geral do Território, fitted to a 5 m grid and smoothed along streets; the wider terrain is an estimate from GEDTM30 (CC BY 4.0) and ALOS World 3D (© JAXA), and west of Belém from Copernicus DEM GLO-30 (produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved). Not for surveying or navigation.
