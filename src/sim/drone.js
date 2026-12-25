@@ -9,7 +9,7 @@ export const MODE = [{ v: 12, up: 5, down: 3.8, turn: 1.35, acc: 7, lean: .42, k
 const NONE = { x: 0, y: 0, z: 0, w: 1 };
 
 export class Drone {
-  constructor(world) { this.w = world; this.acc = 0; this.ev = []; this.best = 0; if (world.R) this.ball = new world.R.Ball(RAD); this.reset(0, 0, 0); }
+  constructor(world) { this.w = world; this.acc = 0; this.ev = []; this.best = 0; /* for games with friends: how much faster than usual, and { x, z, r, up }, the field one stays in */ this.boost = 1; this.pen = null; if (world.R) this.ball = new world.R.Ball(RAD); this.reset(0, 0, 0); }
   /** Puts the drone at x, z. y: height of its middle; left out, it stands on the ground. */
   reset(x, z, yaw, y = null) {
     Object.assign(this, { x, z, yaw, vx: 0, vy: 0, vz: 0, ax: 0, ay: 0, az: 0, rate: 0, pitch: 0, roll: 0, wp: 0, wr: 0, wy: 0, vwp: 0, vwr: 0, vwy: 0, spin: 0, rpm: y === null ? 0 : 1, landed: y === null, lift: 0, crash: 0, tp: 0, tr: 0, vtp: 0, vtr: 0, dist: this.dist ?? 0, t: 0, n: 0, calm: 9, held: 0, edge: 0, high: 0, cut: true, ground: 0, look: null, tick: 0, settle: y === null ? 1 : 0, wall: 9, over: 0, ride: null, off: null, tow: null });
@@ -40,7 +40,7 @@ export class Drone {
     // --- what the sticks ask for, as a speed over the ground
     let tx, ty, tz, tr; if (F) { tx = F.vx; ty = F.vy; tz = F.vz; tr = clamp(wrapPi(F.yaw - this.yaw) * 1.8, -1.1, 1.1); }
     else {
-      const go = this.vx * s + this.vz * c, bend = smooth(2.5, 8, go) * (inp.fwd > 0 ? 1 : 0), fw = inp.fwd * M.v * (inp.fwd < 0 ? .7 : 1), sd = inp.side * M.v * (.72 - .5 * bend); // flying ahead, the side stick leads through a curve; hovering, it slides sideways
+      const go = this.vx * s + this.vz * c, bend = smooth(2.5, 8, go) * (inp.fwd > 0 ? 1 : 0), V = M.v * this.boost, fw = inp.fwd * V * (inp.fwd < 0 ? .7 : 1), sd = inp.side * V * (.72 - .5 * bend); // flying ahead, the side stick leads through a curve; hovering, it slides sideways
       tx = s * fw - c * sd; tz = c * fw + s * sd; tr = clamp(inp.turn + inp.side * bend * .62, -1, 1) * M.turn; ty = inp.up > 0 ? inp.up * M.up : inp.up * M.down;
     }
     if (this.lift) { if (this.y < this.lift && !(inp.up < -.1) && !F) ty = Math.max(ty, 2.2); else this.lift = 0; }
@@ -49,7 +49,8 @@ export class Drone {
     // --- gentle guards: not into the ground, not above the ceiling, not off the map, not into a wall
     if (!F && !(inp.up < -.05)) { const q = .7, ahead = Math.max(this.ground, w.height(this.x + this.vx * q, this.z + this.vz * q), w.height(this.x + this.vx * q * .5, this.z + this.vz * q * .5)), low = Math.max(floor, ahead + RAD) + .7; if (this.y < low) ty = Math.max(ty, Math.min(4.5, (low - this.y) * 3)); }
     if (wet && this.y < floor + .55) ty = Math.max(ty, (floor + .55 - this.y) * 4);
-    const top = Math.max(0, this.ground) + CEIL - this.y; if (ty > 0 && ty > top * .8) { ty = Math.max(0, top * .8); if (top < 1 && inp.up > 0) this.high = 1; }
+    const P = this.pen, top = Math.max(0, this.ground) + (P?.up ?? CEIL) - this.y; if (ty > 0 && ty > top * .8) { ty = Math.max(0, top * .8); if (top < 1 && inp.up > 0 && !P) this.high = 1; }
+    if (P) { const dx = this.x - P.x, dz = this.z - P.z, D = Math.hypot(dx, dz) || 1, d = P.r - D, out = (tx * dx + tz * dz) / D - (d > 0 ? d * .5 : d * .8); if (d < 60 && out > 0) { tx -= dx / D * out; tz -= dz / D * out; } }
     const C = w.cfg, X0 = C.X0 + 22, Z0 = C.Z0 + 22, X1 = C.X0 + (C.NX - 1) * C.grid - 22, Z1 = C.Z0 + (C.NZ - 1) * C.grid - 22; for (const [d, sg, ax] of [[this.x - X0, -1, 0], [X1 - this.x, 1, 0], [this.z - Z0, -1, 1], [Z1 - this.z, 1, 1]]) if (d < 60) { const m = d > 0 ? d * .5 : d * .8, v = (ax ? tz : tx) * sg; if (v > m) { if (ax) tz = m * sg; else tx = m * sg; if (d < 12 && !F) this.edge = 1; } }
     if (this.off) this.look = null; else if (this.tick % 3 === 0 && !this.blind /* blind: the tests fly into walls on purpose */) { const v = Math.hypot(this.vx, this.vy, this.vz), a = inp.sport ? 11 : 8; this.look = null; if (v > 1.2) { const h = this.feel(this.vx, this.vy, this.vz, v * v / (2 * a) + v * .12 + 1.2, RAD + .12); if (h && (!inp.sport || v < 14)) this.look = { ...h, most: Math.sqrt(2 * a * Math.max(0, h.d - .55)) }; } }
     let hard = 0; const L = this.look; if (L) { const k = tx * L.n.x + ty * L.n.y + tz * L.n.z; if (k < -L.most) { const f = -L.most - k; tx += L.n.x * f; tz += L.n.z * f; ty += L.n.y * f * (L.n.y > .5 && inp.up < 0 ? 0 : 1); } const now = this.vx * L.n.x + this.vy * L.n.y + this.vz * L.n.z; if (now < -L.most - .3) hard = 1; }

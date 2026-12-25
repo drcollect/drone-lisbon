@@ -29,6 +29,6 @@ export class Mate {
     const q = this.at, W = innerWidth, H = innerHeight; if (!q) return null; V.set(q.x, q.y + .3 * this.k, q.z).applyMatrix4(cam.matrixWorldInverse); const front = V.z < -.05; V.applyMatrix4(cam.projectionMatrix); let x = V.x, y = V.y; if (!front) { x = -x; y = -y; } const mx = 1 - 64 / W * 2, my = 1 - (H < 500 ? 56 : 96) / H * 2, out = !front || Math.abs(x) > mx || Math.abs(y) > my; if (out) { const k = Math.max(Math.abs(x) / mx, Math.abs(y) / my, 1e-6); x /= k; y /= k; this.tag.style.setProperty('--a', `${Math.atan2(x * W, y * H)}rad`); } return [(x + 1) / 2 * W, (1 - y) / 2 * H, out];
   }
   /** note: what is said instead of the distance. */
-  place([x, y, out], note) { this.tag.className = out ? 'mate on out' : 'mate on'; this.tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; const s = note || (this.D < 20 ? '' : this.D > 950 ? `${(this.D / 1000).toFixed(1)} km` : `${Math.round(this.D / 10) * 10} m`); if (s !== this.st) this.s.textContent = this.st = s; }
+  place([x, y, out], note) { this.tag.className = `mate on${out ? ' out' : ''}${this.role ? ` ${this.role}` : ''}${this.bare ? ' bare' : ''}`; this.tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; const s = note || (this.D < 20 ? '' : this.D > 950 ? `${(this.D / 1000).toFixed(1)} km` : `${Math.round(this.D / 10) * 10} m`); if (s !== this.st) this.s.textContent = this.st = s; }
   gone() { this.scene.remove(this.g); this.tag.remove(); }
 }

@@ -24,9 +24,11 @@ export class Sights {
   get paused() { return !this.box.hidden; }
   dist(s) { return Math.hypot(s.x - this.drone.x, s.z - this.drone.z); }
   find(s) { if (this.has(s.id)) return; this.S.sights.add(s.id); this.keep(); const n = this.count, all = n === this.list.length; this.news.push([s.name, s.line, all ? `All ${n} sights found. ${PL.all}` : `Sight ${n} of ${this.list.length}${n < 3 ? (touch ? '. Tap Sights to see them all' : '. L opens the book') : ''}`]); }
+  /** Is the drone there? */
+  at(s) { return this.dist(s) < s.r && this.drone.y - (s.top ??= this.world.top(s.mx, s.mz)) < 45; }
   /** Once a frame while flying, not during a race. Passing high above does not count. Several at one square are found together and told one after the other. */
   step() {
-    const G = this.S.goal; for (const s of this.list) { if (this.has(s.id) && G !== s) continue; if (this.dist(s) < s.r && this.drone.y - (s.top ??= this.world.top(s.mx, s.mz)) < 45) { this.find(s); if (G === s) this.arrived(); } }
+    const G = this.S.goal; for (const s of this.list) { if (this.has(s.id) && G !== s) continue; if (this.at(s)) { this.find(s); if (G === s) this.arrived(); } }
     if (this.news.length && performance.now() > (this.hud.until ?? 0)) { const [big, line, note] = this.news.shift(); this.hud.toast(big, line, clamp(3 + line.length * .035, 4.4, 7), note); this.sound.chime(); }
   }
   arrived() { this.S.goal = null; if (!this.S.auto) this.S.route = null; }

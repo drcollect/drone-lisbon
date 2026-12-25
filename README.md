@@ -21,7 +21,7 @@ Drone Lisbon is based on [Bike Lisbon](https://github.com/drcollect/bike-lisbon)
 - Land on a tram, a car or a tuk-tuk and ride along on its roof. Climb to fly on.
 - Three ring races over the roofs, against a yellow drone that flies your best time or a friend's.
 - Christmas in Lisbon: snow on the roofs, lights across the streets, a tall tree, and Father Christmas on his sleigh. He has lost seven presents over the city. Find them before Rabugento finds you: a grumpy troll, 28 metres tall, who climbs over the roofs, throws snowballs and takes your drone for a mosquito.
-- Fly with friends: whoever opens your link is in the same Lisbon, up to eight drones.
+- Fly with friends: whoever opens your link is in the same Lisbon, up to eight drones. Race each other through the rings, play catch over the roofs, or see who finds a sight first.
 - "Fly for me" takes you to any sight. 20 street stories wait for those who come down to the street.
 
 ## Start anywhere
@@ -41,7 +41,17 @@ It goes together with the others: `&christmas`, `&hour=20.8` (time of day), `&y=
 
 "Fly with friends" on the start page, or I while flying, makes a link. Whoever opens it begins beside you. Everybody has a colour and a name, an arrow shows where the others are, and "Fly there" in the list brings you to them. Time of day and weather are the same for all. There are no accounts, no chat and no list of rooms.
 
-Every game flies its own drone and sends its position ten times a second; the others see it 0.15 to 0.7 seconds later, depending on the line. A small server (`rooms/`, for Cloudflare Workers) passes that on. It keeps time of day, weather and place of a room, and forgets them ten minutes after the last one has left. Names and positions are only passed on; a name is gone when its player leaves. The game shows the button only if it knows the address of such a server (`src/net/where.js`), and the server lets in only the pages named in `rooms/wrangler.toml`. For a copy of your own, change both and run `npx wrangler deploy` in `rooms/`. On your own computer the game looks for a server on port 5340:
+With friends in the room, J (or "Play") offers games. The others are asked first, and whoever comes along is flown to the start.
+
+| Game | How it goes |
+|---|---|
+| Ring race | One of the courses for a single drone, everybody at the same start. You see your place and how far you are behind at every ring. A missed ring costs five seconds. When the first one is home, the others have one minute left |
+| Catch | Three minutes in a field 380 metres wide. One hunts, and whoever is touched by the red ring hunts next. The ring grows from 4 to 30 metres while the hunt goes on. Whoever hunts the least wins |
+| First to find it | Five sights, one after the other. You see the picture and the name, not the way. After half a minute you read how far it is, after a minute an arrow helps |
+
+At Christmas snow and lights stay during a game, and Rabugento takes a break.
+
+Every game flies its own drone and sends its position ten times a second; the others see it 0.15 to 0.7 seconds later, depending on the line. A small server (`rooms/`, for Cloudflare Workers) passes that on. It keeps time of day, weather and place of a room, and forgets them ten minutes after the last one has left. Names and positions are only passed on; a name is gone when its player leaves. Only while a game is on does it also keep who plays and how it stands. The game shows the button only if it knows the address of such a server (`src/net/where.js`), and the server lets in only the pages named in `rooms/wrangler.toml`. For a copy of your own, change both and run `npx wrangler deploy` in `rooms/`. On your own computer the game looks for a server on port 5340:
 
 ```bash
 npm run rooms
@@ -69,7 +79,7 @@ Then open http://localhost:5310. `npm run build` writes a static site to `dist/`
 | C | from behind, or through the drone's camera |
 | P | take a photo and turn it into a Lisbon postcard |
 | L | sights book: what you have found, what is left, and a flight to the next one |
-| J | ring race |
+| J | ring race, or with friends: play together. During a game, twice: leave it |
 | H | Christmas on or off |
 | I | fly with friends: link, names, who is where |
 | G, N | fly for me, next sight |
@@ -89,7 +99,7 @@ The city is the one of Bike Lisbon; its README explains how the map tables, text
 - `src/render/`: materials, sky, tiles, street furniture, people, traffic, far shore. `src/place.js`: the two places. `src/at.js`: where a link begins, `src/streets.js` its list, written by `tools/streets.mjs`.
 - `src/sights.js`: the sights to find and their book. `src/photo.js`: the camera and the postcard. Both keep everything on the player's device.
 - `src/xmas/`: the Christmas mode, loaded when it is first wanted. `mode.js` is the game, `troll.js` what Rabugento does and `trollmodel.js` how he is built, `santa.js` the sleigh, `deco.js` lights and tree, `noise.js` the sounds, `music.js` the orchestra: seven real recordings that change on the beat with what happens (`score.js` holds the beats). The character and his story were made for this game.
-- `src/net/`: flying together, loaded when it is first wanted. `wire.js` what is sent, `link.js` the line to the server, `track.js` where another drone is right now, `mates.js` how it is drawn, `friends.js` the room and its card. `rooms/worker.js` is the server.
+- `src/net/`: flying together, loaded when it is first wanted. `wire.js` what is sent, `link.js` the line to the server, `track.js` where another drone is right now, `mates.js` how it is drawn, `friends.js` the room and its card, `games.js` the games, `rules.js` their rules, which the server uses too, `words.js` small helpers. `rooms/worker.js` is the server.
 - `CONVENTIONS.md`: axes, headings and units. `public/world-format.txt`: the map files.
 
 ## Test it
@@ -102,7 +112,8 @@ These run without a browser. `PLACE=belem` in front tests Belém.
 | `node tools/bump.mjs` | the drone stops at every wall that is drawn, and only there; crashes, roofs, ceiling, edge |
 | `node tools/course.mjs` | every ring course is clear |
 | `node tools/track.mjs` | how evenly another drone is followed, on good and bad lines |
-| `node tools/rooms.mjs` | the room server: joining, names, a full room, rude guests (needs `npm run rooms`) |
+| `node tools/rules.mjs` | the rules of the games with friends |
+| `node tools/rooms.mjs` | the room server: joining, names, a full room, rude guests, a race (needs `npm run rooms`) |
 
 These open the game in Chrome while `npm run dev` runs.
 
@@ -114,6 +125,7 @@ These open the game in Chrome while `npm run dev` runs.
 | `node tools/at.mjs` | links with `?at=`: names in many spellings, coordinates, and free air at every start |
 | `node tools/xmas.mjs` | plays the Christmas mode from the first present to the ear muffs |
 | `node tools/together.mjs` | two browsers and six scripted players in one room (needs `npm run rooms`) |
+| `node tools/play.mjs` | two browsers and a scripted player race, play catch and look for sights (needs `npm run rooms`) |
 | `node tools/tales.mjs` | visits every street story |
 | `node tools/sound.mjs` | loudness, peak and spectrum of the sound mix |
 | `node tools/pad.mjs` | a gamepad: sticks, triggers, buttons |
